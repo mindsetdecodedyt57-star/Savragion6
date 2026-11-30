@@ -937,30 +937,33 @@
 
     .tg-country-row {
       width:100%; display:flex; align-items:center; justify-content:space-between;
-      padding:14px 16px; border-radius:12px; border:1.5px solid var(--border);
-      background:transparent; color:var(--text-primary); font-size:15px; font-weight:600;
-      margin-bottom:14px; transition:border-color 180ms;
+      padding:14px 16px; border-radius:13px; border:1.5px solid var(--border-strong);
+      background:var(--bg-card); color:var(--text-primary); font-size:15px; font-weight:600;
+      margin-bottom:18px; transition:border-color 180ms;
     }
     .tg-country-row:active { border-color:#3390ec; }
 
     .tg-outlined-wrap {
-      position:relative; width:100%; border-radius:12px;
-      border:1.8px solid #3390ec; padding:13px 14px; display:flex; align-items:center; gap:10px;
-      background:transparent; transition:box-shadow 180ms;
+      position:relative; width:100%; border-radius:13px;
+      border:1.8px solid #3390ec; padding:17px 15px 13px; margin-top:6px;
+      display:flex; align-items:center; gap:12px; min-height:56px;
+      background:var(--bg-canvas); transition:box-shadow 180ms;
     }
     .tg-outlined-wrap:focus-within { box-shadow:0 0 0 3px rgba(51,144,236,0.18); }
     .tg-outlined-label {
-      position:absolute; top:-9px; left:12px; padding:0 6px;
-      background:var(--bg-primary); color:#3390ec; font-size:11.5px; font-weight:700;
+      position:absolute; top:-10px; left:14px; padding:0 7px; z-index:2;
+      background:var(--bg-canvas); color:#3390ec; font-size:11.5px; font-weight:700;
+      line-height:1.25; letter-spacing:0.2px; pointer-events:none;
     }
     .tg-outlined-wrap input {
       background:transparent; border:none; outline:none; color:var(--text-primary);
-      font-size:17px; font-weight:600; width:100%;
+      font-size:16.5px; font-weight:600; width:100%; padding:2px 0; line-height:1.35;
     }
-    .tg-phone-divider { width:1px; height:22px; background:var(--border); flex-shrink:0; }
+    .tg-outlined-wrap input::placeholder { color:var(--text-muted); opacity:0.65; }
+    .tg-phone-divider { width:1.5px; height:22px; background:var(--border-strong); flex-shrink:0; }
 
     .tg-fab-next {
-      width:56px; height:56px; border-radius:50%; background:#3390ec; color:#fff;
+      width:54px; height:54px; border-radius:50%; background:#3390ec; color:#fff;
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 6px 20px rgba(51,144,236,0.45);
       transition:transform 150ms, background 150ms; flex-shrink:0;
@@ -968,14 +971,14 @@
     .tg-fab-next:active { transform:scale(0.92); background:#2578cc; }
 
     .tg-keypad {
-      display:grid; grid-template-columns:repeat(3, 1fr); gap:7px;
-      padding:10px 6px 4px; margin-top:auto;
+      display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;
+      padding:8px 2px 4px; margin-top:auto; width:100%;
     }
     .tg-key {
-      height:50px; border-radius:12px; background:rgba(255,255,255,0.07);
+      height:48px; border-radius:12px; background:rgba(255,255,255,0.07);
       border:1px solid rgba(255,255,255,0.06); color:var(--text-primary);
-      display:flex; align-items:center; justify-content:center; gap:8px;
-      font-size:21px; font-weight:700; transition:background 100ms, transform 90ms;
+      display:flex; align-items:center; justify-content:center; gap:7px;
+      font-size:20px; font-weight:700; transition:background 100ms, transform 90ms;
       user-select:none; -webkit-tap-highlight-color:transparent;
     }
     [data-theme="light"] .tg-key { background:rgba(15,23,42,0.06); border-color:rgba(15,23,42,0.08); }
@@ -1043,6 +1046,13 @@
       display:flex; align-items:center; justify-content:space-between; gap:10px;
     }
     .group-live-dot { width:9px; height:9px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; flex-shrink:0; }
+
+
+    .field { padding: 12px 14px !important; line-height: 1.4; }
+    .input-group { gap: 10px !important; padding: 0 13px !important; min-height: 48px; }
+    .input-group input { padding: 11px 0 !important; line-height: 1.35; }
+    .composer-pill { gap: 8px; padding: 6px 8px 6px 12px; }
+    #chat-input { padding: 8px 4px; line-height: 1.4; }
 
   </style>
 </head>
@@ -1130,7 +1140,7 @@
     <!-- =======================================================================
          SCREEN 2: REGISTRATION & AUTH
          ======================================================================= -->
-    <section id="screen-auth" class="screen scroll-y" style="padding:max(50px, calc(env(safe-area-inset-top) + 24px)) 16px 20px 16px;">
+    <section id="screen-auth" class="screen scroll-y" style="padding:max(44px, calc(env(safe-area-inset-top) + 18px)) 18px max(14px, env(safe-area-inset-bottom)) 18px;">
       <div class="flex items-center justify-between" style="margin-bottom:10px;">
         <button type="button" onclick="goBack()" class="back-pill">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
@@ -1254,7 +1264,7 @@
             <p style="font-size:13px; color:var(--text-muted); margin-top:8px; line-height:1.5;">You will receive login codes via email<br/>and not SMS. Please enter an email address to<br/>which you have access.</p>
           </div>
 
-          <div class="tg-outlined-wrap" style="margin-top:4px;">
+          <div class="tg-outlined-wrap" style="margin-top:12px;">
             <span class="tg-outlined-label">Your email</span>
             <input id="tg-login-email" type="email" placeholder="name@gmail.com" autocomplete="email" />
           </div>
@@ -3260,6 +3270,7 @@
       templateId: '',  // Paste your EmailJS Template ID (e.g. 'template_xxxxxxx')
       publicKey: ''    // Paste your EmailJS Public Key (e.g. 'xxxxxxxxxxxxxxx')
     };
+    const CUSTOM_OTP_WEBHOOK_URL = ''; // Optional: Google Apps Script Web App URL for free Gmail 6-digit OTP
     function getEmailJsCfg() {
       try {
         const saved = JSON.parse(safeLSGet(EMAILJS_STORAGE) || 'null');
@@ -3302,6 +3313,19 @@
       statusBox.classList.add('hidden');
       if (db && fbModDb) {
         fbModDb.setDoc(fbModDb.doc(db, 'emailOtps', uid), { code, email, expiresAt: state.pendingOtp.expiresAt, createdAt: Date.now() }).catch(() => {});
+      }
+
+      if (CUSTOM_OTP_WEBHOOK_URL) {
+        try {
+          await fetch(CUSTOM_OTP_WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ to_email: email, otp_code: code, app_name: 'The Sovereign Six' })
+          });
+          showToast('6-Digit Code Sent ✓', `Check Gmail: ${email}`);
+          startOtpCooldown();
+          return;
+        } catch (_) {}
       }
 
       const cfg = getEmailJsCfg();
