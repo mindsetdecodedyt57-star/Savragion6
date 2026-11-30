@@ -249,7 +249,8 @@
 
     /* Animated Top Bar (Zero Purple) */
     .top-bar {
-      height: 58px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+      min-height: 68px; padding: max(26px, calc(env(safe-area-inset-top) + 12px)) 12px 10px 12px;
+      display: flex; align-items: center; justify-content: space-between;
       background: var(--bg-header); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 20; gap: 8px;
       animation: topBarPop 220ms var(--ease);
@@ -306,7 +307,7 @@
 
     /* Multi-Select Action Bar */
     .sel-bar {
-      height: 58px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;
+      min-height: 62px; padding: max(18px, env(safe-area-inset-top)) 8px 8px 8px; display: flex; align-items: center; justify-content: space-between;
       background: var(--bg-elevated); border-bottom: 1px solid var(--border-strong); flex-shrink: 0; z-index: 25;
       animation: topBarPop 180ms var(--ease);
     }
@@ -455,7 +456,7 @@
 
     /* Chat Room Floating Pill Header & Composer */
     .chat-float-header {
-      position: absolute; top: 8px; left: 8px; right: 8px; z-index: 25;
+      position: absolute; top: max(20px, calc(env(safe-area-inset-top) + 8px)); left: 8px; right: 8px; z-index: 25;
       display: flex; align-items: center; justify-content: space-between; gap: 6px; pointer-events: none;
     }
     .chat-pill {
@@ -468,7 +469,7 @@
     .chat-pill-center { flex: 1; min-width: 0; padding: 4px 12px 4px 5px; gap: 8px; height: 46px; }
     .messages-list {
       position: relative; z-index: 2; flex: 1; width: 100%; max-width: 100%;
-      padding: 64px 8px 78px 8px; display: flex; flex-direction: column; gap: 5px;
+      padding: 82px 8px 78px 8px; display: flex; flex-direction: column; gap: 5px;
       overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain;
     }
     .date-pill {
@@ -592,14 +593,16 @@
     }
     .btn-secondary:active { transform: scale(0.97); }
 
-    /* OTP Boxes */
-    .otp-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 310px; margin: 16px auto; }
+    /* Compact Telegram-Style 6-Digit OTP Boxes (Zero Overflow!) */
+    .otp-boxes { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; max-width: 292px; margin: 16px auto; }
     .otp-digit {
-      height: 52px; border-radius: 14px; background: var(--bg-card); border: 1.5px solid var(--border-strong);
-      text-align: center; font-size: 22px; font-weight: 800; color: var(--text-primary);
-      transition: border-color 160ms, transform 160ms var(--spring);
+      width: 41px; min-width: 0; height: 47px; padding: 0; border-radius: 12px;
+      background: var(--bg-card); border: 1.5px solid var(--border-strong);
+      text-align: center; font-size: 19px; font-weight: 800; color: var(--text-primary);
+      flex: 0 0 41px;
+      transition: border-color 160ms, transform 160ms var(--spring), box-shadow 160ms;
     }
-    .otp-digit:focus { border-color: var(--accent); transform: scale(1.06); }
+    .otp-digit:focus { border-color: var(--accent); transform: scale(1.06); box-shadow: 0 0 0 3px var(--accent-soft); }
 
     /* Attachment Sheet Grid */
     .attach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 6px 0; }
@@ -922,6 +925,125 @@
       width: 100%; height: 10px; border-radius: 99px; background: var(--bg-elevated);
       overflow: hidden; display: flex; margin: 10px 0;
     }
+  
+    /* Telegram 4-Step Auth & Verification UI */
+    .tg-step { display:none; flex-direction:column; flex:1; animation:tgStepIn 260ms cubic-bezier(.22,1,.36,1); }
+    .tg-step.active { display:flex; }
+    @keyframes tgStepIn { from { opacity:0; transform:translateX(26px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes tgMailboxBounce { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-6px) rotate(-2deg); } }
+    @keyframes tgHeartPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.12); } }
+    .tg-mailbox-svg { animation:tgMailboxBounce 2.6s ease-in-out infinite; }
+    .tg-heart-pulse { transform-origin:center; animation:tgHeartPulse 1.8s ease-in-out infinite; }
+
+    .tg-country-row {
+      width:100%; display:flex; align-items:center; justify-content:space-between;
+      padding:14px 16px; border-radius:12px; border:1.5px solid var(--border);
+      background:transparent; color:var(--text-primary); font-size:15px; font-weight:600;
+      margin-bottom:14px; transition:border-color 180ms;
+    }
+    .tg-country-row:active { border-color:#3390ec; }
+
+    .tg-outlined-wrap {
+      position:relative; width:100%; border-radius:12px;
+      border:1.8px solid #3390ec; padding:13px 14px; display:flex; align-items:center; gap:10px;
+      background:transparent; transition:box-shadow 180ms;
+    }
+    .tg-outlined-wrap:focus-within { box-shadow:0 0 0 3px rgba(51,144,236,0.18); }
+    .tg-outlined-label {
+      position:absolute; top:-9px; left:12px; padding:0 6px;
+      background:var(--bg-primary); color:#3390ec; font-size:11.5px; font-weight:700;
+    }
+    .tg-outlined-wrap input {
+      background:transparent; border:none; outline:none; color:var(--text-primary);
+      font-size:17px; font-weight:600; width:100%;
+    }
+    .tg-phone-divider { width:1px; height:22px; background:var(--border); flex-shrink:0; }
+
+    .tg-fab-next {
+      width:56px; height:56px; border-radius:50%; background:#3390ec; color:#fff;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 6px 20px rgba(51,144,236,0.45);
+      transition:transform 150ms, background 150ms; flex-shrink:0;
+    }
+    .tg-fab-next:active { transform:scale(0.92); background:#2578cc; }
+
+    .tg-keypad {
+      display:grid; grid-template-columns:repeat(3, 1fr); gap:7px;
+      padding:10px 6px 4px; margin-top:auto;
+    }
+    .tg-key {
+      height:50px; border-radius:12px; background:rgba(255,255,255,0.07);
+      border:1px solid rgba(255,255,255,0.06); color:var(--text-primary);
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      font-size:21px; font-weight:700; transition:background 100ms, transform 90ms;
+      user-select:none; -webkit-tap-highlight-color:transparent;
+    }
+    [data-theme="light"] .tg-key { background:rgba(15,23,42,0.06); border-color:rgba(15,23,42,0.08); }
+    .tg-key:active { background:rgba(51,144,236,0.28); transform:scale(0.95); }
+    .tg-key-sub { font-size:10px; font-weight:700; color:var(--text-muted); letter-spacing:0.6px; }
+    .tg-key-empty { visibility:hidden; }
+
+    .tg-confirm-backdrop {
+      position:fixed; inset:0; z-index:120; background:rgba(7,14,23,0.72);
+      backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      padding:24px; animation:tgFadeIn 180ms ease;
+    }
+    .tg-confirm-backdrop.hidden { display:none !important; }
+    @keyframes tgFadeIn { from { opacity:0; } to { opacity:1; } }
+    .tg-confirm-card {
+      width:100%; max-width:330px; background:var(--bg-card); border:1px solid var(--border);
+      border-radius:16px; padding:22px 20px 16px; box-shadow:0 20px 50px rgba(0,0,0,0.45);
+    }
+
+    .tg-otp-row {
+      display:flex; justify-content:center; gap:7px; margin:20px auto 12px;
+    }
+    .tg-otp-box {
+      width:42px; height:48px; border-radius:11px; border:1.8px solid var(--border);
+      background:transparent; color:var(--text-primary); font-size:21px; font-weight:800;
+      text-align:center; outline:none; transition:border-color 150ms, transform 140ms, box-shadow 150ms;
+    }
+    .tg-otp-box.active, .tg-otp-box:focus {
+      border-color:#3390ec; box-shadow:0 0 0 3px rgba(51,144,236,0.2); transform:scale(1.04);
+    }
+    .tg-otp-box.filled { border-color:#3390ec; }
+
+    /* Telegram Swipe-Up to Answer Call Handle */
+    .swipe-answer-track {
+      position:relative; width:74px; height:164px; border-radius:99px;
+      background:linear-gradient(to top, rgba(34,197,94,0.24), rgba(34,197,94,0.04));
+      border:1px solid rgba(34,197,94,0.35);
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+      padding-top:16px; touch-action:none; user-select:none;
+    }
+    .swipe-chevrons {
+      display:flex; flex-direction:column; align-items:center; gap:2px;
+      color:rgba(134,239,172,0.85); pointer-events:none;
+      animation:chevFloat 1.2s ease-in-out infinite;
+    }
+    @keyframes chevFloat { 0%,100% { transform:translateY(4px); opacity:0.45; } 50% { transform:translateY(-6px); opacity:1; } }
+    .swipe-answer-knob {
+      position:absolute; bottom:6px; left:50%; transform:translateX(-50%);
+      width:62px; height:62px; border-radius:50%; background:#22c55e; color:#fff;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 0 0 0 rgba(34,197,94,0.6); animation:knobPulse 1.6s infinite;
+      cursor:grab; touch-action:none;
+    }
+    @keyframes knobPulse { 0% { box-shadow:0 0 0 0 rgba(34,197,94,0.55); } 70% { box-shadow:0 0 0 18px rgba(34,197,94,0); } 100% { box-shadow:0 0 0 0 rgba(34,197,94,0); } }
+
+
+    /* Anti-Shake & Smooth Rendering Stability */
+    html, body, #app-shell, .screen { overscroll-behavior: none !important; -webkit-overflow-scrolling: touch; }
+    .tg-hero-icon, .story-ring-circle, .btn-primary::after { animation: none !important; }
+    .group-live-bar {
+      position:relative; z-index:21; margin:58px 10px -50px; padding:8px 12px;
+      border-radius:14px; background:linear-gradient(135deg, rgba(16,185,129,0.22), rgba(14,165,233,0.22));
+      border:1px solid rgba(16,185,129,0.45); backdrop-filter:blur(12px);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .group-live-dot { width:9px; height:9px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; flex-shrink:0; }
+
   </style>
 </head>
 <body>
@@ -944,7 +1066,7 @@
     <!-- =======================================================================
          SCREEN 1: TELEGRAM-STYLE ANIMATED INTRO & START MESSAGING
          ======================================================================= -->
-    <section id="screen-welcome" class="screen" style="justify-content:space-between; padding:22px 20px; position:relative;">
+    <section id="screen-welcome" class="screen" style="justify-content:space-between; padding:max(34px, calc(env(safe-area-inset-top) + 14px)) 20px max(18px, env(safe-area-inset-bottom)) 20px; position:relative;">
       <div id="tg-intro-glow" class="tg-ambient-glow" style="background:rgba(51,144,236,0.34);"></div>
 
       <div class="flex items-center justify-between" style="position:relative; z-index:5;">
@@ -971,31 +1093,35 @@
       </div>
 
       <div class="flex-col" style="position:relative; z-index:5; gap:10px;">
-        <button type="button" onclick="openAuth('signin')" class="btn-primary" style="padding:15px 18px; font-size:15.5px; border-radius:16px; box-shadow:0 10px 28px rgba(51,144,236,0.42); letter-spacing:0.2px;">Start Messaging</button>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" onclick="openAuth('signin')" class="btn-secondary" style="padding:12px; border-radius:14px;">Login</button>
-          <button type="button" onclick="openAuth('signup')" class="btn-secondary" style="padding:12px; border-radius:14px; background:var(--accent-soft); color:var(--accent); border-color:var(--accent-soft);">Sign Up</button>
-        </div>
+        <button type="button" onclick="openAuth('phone')" class="btn-primary" style="padding:15px 18px; font-size:15.5px; border-radius:16px; box-shadow:0 10px 28px rgba(51,144,236,0.42); letter-spacing:0.2px;">Continue</button>
         <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-top:2px;">
-          <span style="padding:5px 13px; border-radius:99px; background:var(--bg-card); border:1px solid var(--border); font-size:11px; font-weight:800; color:var(--accent); letter-spacing:0.3px;">✨ Developed by BunaMaw</span>
-          <button type="button" onclick="enterOfflineWorkspace()" style="padding:5px 12px; border-radius:99px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.3); font-size:11px; font-weight:800; color:#10b981;">⚡ Offline Mode</button>
+          <span style="padding:5px 13px; border-radius:99px; background:var(--bg-card); border:1px solid var(--border); font-size:11px; font-weight:800; color:var(--accent); letter-spacing:0.3px;">Developed by BunaMaw</span>
+          <button type="button" onclick="enterOfflineWorkspace()" style="padding:5px 12px; border-radius:99px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.3); font-size:11px; font-weight:800; color:#10b981;">Offline Mode</button>
         </div>
         <div class="welcome-bento">
-          <div class="bento-tile" onclick="openAuth('signin')">
-            <div class="bento-ico" style="background:rgba(14,165,233,0.18); color:#38bdf8;">✨</div>
+          <div class="bento-tile" onclick="openAuth('phone')">
+            <div class="bento-ico" style="background:rgba(14,165,233,0.18); color:#38bdf8;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 19l-1.9-6.4L4 10.7l6.1-1.9L12 3z"/></svg>
+            </div>
             <div style="min-width:0;"><div style="font-size:12px; font-weight:800;">Gemini AI Study</div><div style="font-size:10px; color:var(--text-muted);" class="truncate">Solve DBU questions</div></div>
           </div>
-          <div class="bento-tile" onclick="openAuth('signin')">
-            <div class="bento-ico" style="background:rgba(16,185,129,0.18); color:#34d399;">⏰</div>
-            <div style="min-width:0;"><div style="font-size:12px; font-weight:800;">Offline Alarm</div><div style="font-size:10px; color:var(--text-muted);" class="truncate">Bed / Notebook proof</div></div>
+          <div class="bento-tile" onclick="openAuth('phone')">
+            <div class="bento-ico" style="background:rgba(16,185,129,0.18); color:#34d399;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M5 3 2 6M22 6l-3-3"/></svg>
+            </div>
+            <div style="min-width:0;"><div style="font-size:12px; font-weight:800;">Offline Alarm</div><div style="font-size:10px; color:var(--text-muted);" class="truncate">Photo mission proof</div></div>
           </div>
-          <div class="bento-tile" onclick="openAuth('signin')">
-            <div class="bento-ico" style="background:rgba(245,158,11,0.18); color:#fbbf24;">🎓</div>
+          <div class="bento-tile" onclick="openAuth('phone')">
+            <div class="bento-ico" style="background:rgba(245,158,11,0.18); color:#fbbf24;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
             <div style="min-width:0;"><div style="font-size:12px; font-weight:800;">DBU Freshman</div><div style="font-size:10px; color:var(--text-muted);" class="truncate">4.0 GPA &amp; Focus</div></div>
           </div>
-          <div class="bento-tile" onclick="openAuth('signin')">
-            <div class="bento-ico" style="background:rgba(59,130,246,0.18); color:#60a5fa;">📹</div>
-            <div style="min-width:0;"><div style="font-size:12px; font-weight:800;">HD Group Call</div><div style="font-size:10px; color:var(--text-muted);" class="truncate">3D Flip &amp; Stories</div></div>
+          <div class="bento-tile" onclick="openAuth('phone')">
+            <div class="bento-ico" style="background:rgba(59,130,246,0.18); color:#60a5fa;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="23 7 16 12 23 17 23 7"/><rect width="15" height="14" x="1" y="5" rx="2"/></svg>
+            </div>
+            <div style="min-width:0;"><div style="font-size:12px; font-weight:800;">Live Group Rooms</div><div style="font-size:10px; color:var(--text-muted);" class="truncate">1080p Video &amp; Voice</div></div>
           </div>
         </div>
       </div>
@@ -1004,23 +1130,24 @@
     <!-- =======================================================================
          SCREEN 2: REGISTRATION & AUTH
          ======================================================================= -->
-    <section id="screen-auth" class="screen scroll-y" style="padding:16px;">
-      <div class="flex items-center justify-between" style="margin-bottom:14px;">
+    <section id="screen-auth" class="screen scroll-y" style="padding:max(50px, calc(env(safe-area-inset-top) + 24px)) 16px 20px 16px;">
+      <div class="flex items-center justify-between" style="margin-bottom:10px;">
         <button type="button" onclick="goBack()" class="back-pill">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <span style="font-size:15.5px; font-weight:700; color:var(--accent);">𝓣𝓱𝓮 𝓢𝓸𝓿𝓮𝓻𝓮𝓲𝓰𝓷 𝓢𝓲𝔁</span>
-        <span style="font-size:11px; font-weight:700; color:var(--online); padding:5px 10px; border-radius:99px; background:rgba(79,174,78,0.15);">Cloud</span>
+        <span style="width:38px;"></span>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; padding:4px; border-radius:16px; background:var(--bg-card); border:1px solid var(--border); margin-bottom:16px;">
-        <button id="atab-signin" type="button" onclick="setAuthTab('signin')" style="padding:10px 4px; border-radius:12px; font-size:13px; font-weight:800; transition:background 200ms, color 200ms;">Login</button>
-        <button id="atab-signup" type="button" onclick="setAuthTab('signup')" style="padding:10px 4px; border-radius:12px; font-size:13px; font-weight:800; transition:background 200ms, color 200ms;">Sign Up</button>
-        <button id="atab-phone" type="button" onclick="setAuthTab('phone')" style="padding:10px 4px; border-radius:12px; font-size:13px; font-weight:800; transition:background 200ms, color 200ms;">Phone OTP</button>
+      <!-- Hidden legacy tab selectors kept for compatibility -->
+      <div class="hidden">
+        <button id="atab-signin" type="button"></button>
+        <button id="atab-signup" type="button"></button>
+        <button id="atab-phone" type="button"></button>
       </div>
 
       <!-- LOGIN FORM (CLEAN & FAST) -->
-      <form id="auth-panel-signin" class="auth-card flex-col" style="gap:12px;">
+      <form id="auth-panel-signin" class="hidden auth-card flex-col" style="gap:12px;">
         <div>
           <h2 style="font-size:21px; font-weight:800;">Welcome Back</h2>
           <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Sign in to continue to The Sovereign 6</p>
@@ -1056,62 +1183,187 @@
         </div>
       </form>
 
-      <!-- WORKING PHONE NUMBER AUTHENTICATION (FIREBASE + INSTANT APK OTP FALLBACK) -->
-      <div id="auth-panel-phone" class="hidden auth-card flex-col" style="gap:11px;">
-        <div>
-          <h2 style="font-size:20px; font-weight:800;">Phone Authentication</h2>
-          <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Sign in or register instantly with your Ethiopian phone number</p>
-        </div>
-        <div class="input-group"><span class="input-ico">👤</span><input id="phone-auth-name" type="text" maxlength="28" placeholder="Your Name (for new account)" /></div>
-        <div style="display:grid; grid-template-columns:80px minmax(0,1fr); gap:8px; width:100%;">
-          <div class="input-group"><input id="phone-cc" type="text" value="+251" style="text-align:center; font-weight:800;" /></div>
-          <div class="input-group"><input id="phone-num" type="tel" placeholder="912 345 678" /></div>
+      <!-- TELEGRAM-EXACT 4-STEP PHONE & EMAIL LOGIN FLOW -->
+      <div id="auth-panel-phone" class="flex-col" style="flex:1; min-height:calc(100dvh - 110px); gap:0;">
+        <!-- STEP 1: Your phone number (62032.jpg) -->
+        <div id="tg-step-phone" class="tg-step active">
+          <div style="text-align:center; padding:8px 8px 18px;">
+            <h2 style="font-size:21px; font-weight:800; color:var(--text-primary);">Your phone number</h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:6px; line-height:1.45;">Please confirm your country code<br/>and enter your phone number.</p>
+          </div>
+
+          <button type="button" onclick="openCountryPickerModal()" class="tg-country-row">
+            <span id="tg-country-display">🇪🇹 Ethiopia</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <div class="tg-outlined-wrap">
+            <span class="tg-outlined-label">Phone number</span>
+            <input id="phone-cc" type="text" value="+251" readonly style="width:54px; flex-shrink:0; font-weight:700; text-align:left;" />
+            <span class="tg-phone-divider"></span>
+            <input id="phone-num" type="tel" inputmode="none" placeholder="912 345 678" readonly style="flex:1; letter-spacing:0.8px;" />
+          </div>
+
+          <label class="flex items-center" style="gap:10px; margin:16px 2px 10px; cursor:pointer; font-size:14px; font-weight:600;">
+            <input id="tg-sync-contacts" type="checkbox" checked style="width:19px; height:19px; accent-color:#3390ec; border-radius:5px;" />
+            <span>Sync Contacts</span>
+          </label>
+
+          <div id="phone-err" class="hidden" style="margin-bottom:8px; padding:9px 12px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:12px; font-weight:600;"></div>
+
+          <div class="flex justify-end" style="padding:4px 4px 10px;">
+            <button id="btn-send-otp" type="button" onclick="openTgPhoneConfirm()" class="tg-fab-next" aria-label="Continue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Built-in Telegram Numeric Keypad -->
+          <div class="tg-keypad">
+            <button type="button" class="tg-key" onclick="tgPhoneKey('1')"><span>1</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('2')"><span>2</span><span class="tg-key-sub">ABC</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('3')"><span>3</span><span class="tg-key-sub">DEF</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('4')"><span>4</span><span class="tg-key-sub">GHI</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('5')"><span>5</span><span class="tg-key-sub">JKL</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('6')"><span>6</span><span class="tg-key-sub">MNO</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('7')"><span>7</span><span class="tg-key-sub">PQRS</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('8')"><span>8</span><span class="tg-key-sub">TUV</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('9')"><span>9</span><span class="tg-key-sub">WXYZ</span></button>
+            <div class="tg-key-empty"></div>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('0')"><span>0</span><span class="tg-key-sub">+</span></button>
+            <button type="button" class="tg-key" onclick="tgPhoneKey('back')" aria-label="Backspace">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+            </button>
+          </div>
         </div>
 
-        <div id="otp-step-box" class="hidden flex-col" style="gap:9px;">
-          <input id="phone-otp" type="text" inputmode="numeric" maxlength="6" class="field" style="text-align:center; font-size:22px; font-weight:800; letter-spacing:8px;" placeholder="000000" />
-          <button type="button" onclick="verifyPhoneOtp()" class="btn-primary" style="padding:13px;">Verify Phone OTP &amp; Enter</button>
+        <!-- STEP 3: Choose a login email (62036.jpg) -->
+        <div id="tg-step-email" class="tg-step" style="justify-content:flex-start; padding-top:10px;">
+          <div style="text-align:center; padding:4px 10px 18px;">
+            <div style="width:92px; height:92px; margin:0 auto 14px; display:flex; align-items:center; justify-content:center;">
+              <svg class="tg-mailbox-svg" width="84" height="84" viewBox="0 0 96 96" fill="none">
+                <rect x="42" y="64" width="12" height="24" rx="4" fill="#c2a378"/>
+                <path d="M20 34C20 22 29 14 40 14H60C71 14 80 22 80 34V62C80 65 78 67 75 67H25C22 67 20 65 20 62V34Z" fill="#2596e8"/>
+                <path d="M20 34C20 22 29 14 40 14C46 14 50 22 50 34V67H25C22 67 20 65 20 62V34Z" fill="#142333"/>
+                <path d="M24 34C24 25 30 18 39 18C44 18 47 25 47 34V63H24V34Z" fill="#0d1824"/>
+                <path d="M38 14H60C71 14 80 22 80 34V38C74 28 64 24 44 24L38 14Z" fill="#64c4ff" opacity="0.5"/>
+                <rect x="52" y="42" width="24" height="7" rx="3.5" fill="#ef4444"/>
+                <rect x="69" y="42" width="7" height="19" rx="3.5" fill="#dc2626"/>
+              </svg>
+            </div>
+            <h2 style="font-size:21px; font-weight:800; color:var(--text-primary);">Choose a login email</h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:8px; line-height:1.5;">You will receive login codes via email<br/>and not SMS. Please enter an email address to<br/>which you have access.</p>
+          </div>
+
+          <div class="tg-outlined-wrap" style="margin-top:4px;">
+            <span class="tg-outlined-label">Your email</span>
+            <input id="tg-login-email" type="email" placeholder="name@gmail.com" autocomplete="email" />
+          </div>
+
+          <div id="tg-email-err" class="hidden" style="margin-top:10px; padding:9px 12px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:12px; font-weight:600;"></div>
+
+          <div class="flex items-center justify-between" style="margin-top:26px; gap:12px;">
+            <div class="flex-col" style="gap:10px; flex:1;">
+              <div class="flex items-center" style="gap:10px; color:var(--text-muted); font-size:12.5px;">
+                <span style="flex:1; height:1px; background:var(--border);"></span>
+                <span>or</span>
+                <span style="flex:1; height:1px; background:var(--border);"></span>
+              </div>
+              <button type="button" onclick="signInWithGoogleFlow()" class="flex items-center justify-center" style="gap:10px; padding:10px 14px; border-radius:12px; background:rgba(51,144,236,0.1); border:1px solid rgba(51,144,236,0.25); color:#5bb2ff; font-size:14.5px; font-weight:700;">
+                <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>
+                <span>Sign in with Google</span>
+              </button>
+            </div>
+            <button id="tg-email-next-btn" type="button" onclick="submitTgLoginEmail()" class="tg-fab-next" aria-label="Send Verification Code">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+          <button type="button" onclick="showTgPhoneStep('phone')" style="margin-top:20px; font-size:12.5px; color:var(--text-muted); font-weight:700; align-self:center;">← Change phone number</button>
         </div>
-        <button id="btn-send-otp" type="button" onclick="sendPhoneOtp()" class="btn-primary" style="padding:13px;">Send 6-Digit Phone OTP</button>
-        <div id="phone-err" class="hidden" style="padding:10px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:12px; font-weight:600;"></div>
+
+        <!-- Hidden legacy compat elements -->
+        <div id="otp-step-box" class="hidden"><input id="phone-otp" type="text" /></div>
+      </div>
+
+      <!-- STEP 2: Blurred "Is this the correct number?" Dialog (62034.jpg) -->
+      <div id="tg-phone-confirm-modal" class="tg-confirm-backdrop hidden">
+        <div class="tg-confirm-card">
+          <div style="font-size:13.5px; color:var(--text-muted); font-style:italic; margin-bottom:10px;">Is this the correct number?</div>
+          <div id="tg-confirm-num-display" style="font-size:21px; font-weight:800; color:var(--text-primary); letter-spacing:0.5px; margin-bottom:24px;">+251 91 234 567 8</div>
+          <div class="flex items-center justify-between" style="padding:0 4px;">
+            <button type="button" onclick="closeTgPhoneConfirm()" style="font-size:15px; font-weight:700; color:#3390ec; padding:6px 10px;">Edit</button>
+            <button type="button" onclick="confirmTgPhoneNumber()" style="font-size:15px; font-weight:700; color:#3390ec; padding:6px 10px;">Yes</button>
+          </div>
+        </div>
+        <div style="width:100%; max-width:330px; display:flex; justify-content:flex-end; margin-top:24px;">
+          <button type="button" onclick="confirmTgPhoneNumber()" class="tg-fab-next" aria-label="Confirm">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- =======================================================================
-         SCREEN 2B: EMAIL 6-DIGIT OTP VERIFICATION (NO LINK CLICKING!)
+         SCREEN 2B: TELEGRAM-EXACT VERIFICATION CODE (62038.jpg)
          ======================================================================= -->
-    <section id="screen-verify" class="screen" style="padding:20px 18px; justify-content:space-between;">
-      <button type="button" onclick="signOutToAuth()" class="back-pill">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
-      </button>
-      <div style="text-align:center;">
-        <div style="width:68px; height:68px; border-radius:20px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; margin:0 auto 14px;">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 7L2 7"/></svg>
-        </div>
-        <h2 style="font-size:22px; font-weight:800;">Email OTP Verification</h2>
-        <p style="font-size:13px; color:var(--text-muted); margin-top:6px;">Enter the 6-digit One-Time Password sent for <strong id="verify-email-display" style="color:var(--text-primary);"></strong></p>
-
-        <div style="margin:10px auto 4px; display:inline-flex; align-items:center; gap:8px; padding:6px 13px; border-radius:99px; background:var(--bg-card); border:1px solid var(--border); color:var(--text-muted); font-size:11.5px; font-weight:700;">
-          <span>📩 Check your Gmail inbox for the 6-digit code</span>
-        </div>
-        <div style="margin-top:6px;">
-          <button type="button" onclick="openEmailJsConfigModal()" style="font-size:11px; font-weight:700; color:var(--accent);">⚙️ Configure Gmail OTP Sender (EmailJS)</button>
-        </div>
-
-        <div class="otp-boxes" id="email-otp-boxes">
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" />
-          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit" />
-        </div>
-
-        <div id="verify-status-box" class="hidden" style="margin-top:8px; padding:10px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:12px; font-weight:600;"></div>
+    <section id="screen-verify" class="screen" style="padding:max(48px, calc(env(safe-area-inset-top) + 20px)) 16px 14px 16px; justify-content:space-between;">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="signOutToAuth()" class="back-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span style="width:38px;"></span>
       </div>
-      <div class="flex-col" style="gap:8px;">
-        <button type="button" onclick="verifyEmailOtpCode()" class="btn-primary">Verify OTP &amp; Continue</button>
-        <button id="btn-resend-otp" type="button" onclick="resendEmailOtp()" class="btn-secondary">Resend OTP</button>
+
+      <div style="text-align:center; padding:4px 8px;">
+        <!-- Animated Envelope + Red Heart SVG matching 62038.jpg -->
+        <div style="width:94px; height:74px; margin:0 auto 14px; display:flex; align-items:center; justify-content:center;">
+          <svg width="88" height="68" viewBox="0 0 96 72" fill="none">
+            <rect x="6" y="8" width="84" height="56" rx="8" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/>
+            <path d="M8 10L48 40L88 10" stroke="#9ca3af" stroke-width="2.2" fill="#f3f4f6"/>
+            <path d="M8 62L36 36M88 62L60 36" stroke="#cbd5e1" stroke-width="2"/>
+            <g class="tg-heart-pulse">
+              <path d="M48 54C48 54 30 42.5 30 30.5C30 24.5 34.8 20 40.5 20C44 20 46.8 21.8 48 24.4C49.2 21.8 52 20 55.5 20C61.2 20 66 24.5 66 30.5C66 42.5 48 54 48 54Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.8"/>
+              <path d="M36 28C36 25.5 38 23.8 40.5 23.8" stroke="#fca5a5" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <h2 style="font-size:22px; font-weight:800; color:var(--text-primary);">Verification Code</h2>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:7px; line-height:1.5;">
+          Please check your email <strong id="verify-email-display" style="color:var(--text-primary);"></strong><br/>(don't forget the spam folder) and enter the code we just sent you.
+        </p>
+
+        <div class="tg-otp-row" id="email-otp-boxes">
+          <input type="text" inputmode="none" maxlength="1" class="otp-digit tg-otp-box active" readonly />
+          <input type="text" inputmode="none" maxlength="1" class="otp-digit tg-otp-box" readonly />
+          <input type="text" inputmode="none" maxlength="1" class="otp-digit tg-otp-box" readonly />
+          <input type="text" inputmode="none" maxlength="1" class="otp-digit tg-otp-box" readonly />
+          <input type="text" inputmode="none" maxlength="1" class="otp-digit tg-otp-box" readonly />
+          <input type="text" inputmode="none" maxlength="1" class="otp-digit tg-otp-box" readonly />
+        </div>
+
+        <div id="verify-status-box" class="hidden" style="margin:6px auto 0; max-width:340px; padding:8px 11px; border-radius:11px; background:var(--danger-soft); color:var(--danger); font-size:11.5px; font-weight:600; line-height:1.4;"></div>
+
+        <div class="flex items-center justify-center" style="gap:14px; margin-top:10px;">
+          <button id="btn-resend-otp" type="button" onclick="resendEmailOtp()" style="font-size:12.5px; font-weight:700; color:#3390ec;">Resend Code</button>
+        </div>
+      </div>
+
+      <!-- Built-in Telegram Numeric Keypad for OTP -->
+      <div class="tg-keypad" style="margin-top:8px;">
+        <button type="button" class="tg-key" onclick="tgOtpKey('1')"><span>1</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('2')"><span>2</span><span class="tg-key-sub">ABC</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('3')"><span>3</span><span class="tg-key-sub">DEF</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('4')"><span>4</span><span class="tg-key-sub">GHI</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('5')"><span>5</span><span class="tg-key-sub">JKL</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('6')"><span>6</span><span class="tg-key-sub">MNO</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('7')"><span>7</span><span class="tg-key-sub">PQRS</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('8')"><span>8</span><span class="tg-key-sub">TUV</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('9')"><span>9</span><span class="tg-key-sub">WXYZ</span></button>
+        <div class="tg-key-empty"></div>
+        <button type="button" class="tg-key" onclick="tgOtpKey('0')"><span>0</span><span class="tg-key-sub">+</span></button>
+        <button type="button" class="tg-key" onclick="tgOtpKey('back')" aria-label="Backspace">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
       </div>
     </section>
 
@@ -1613,6 +1865,18 @@
         </div>
       </div>
 
+      <!-- Group Live Voice / Video Room Banner -->
+      <div id="group-live-banner" class="hidden group-live-bar">
+        <div class="flex items-center" style="gap:9px; min-width:0;">
+          <span class="group-live-dot"></span>
+          <div style="min-width:0;">
+            <div id="group-live-title" style="font-size:12.5px; font-weight:800; color:#fff;" class="truncate">Live Voice Chat</div>
+            <div id="group-live-sub" style="font-size:11px; color:rgba(255,255,255,0.78);" class="truncate">Tap Join Live to talk</div>
+          </div>
+        </div>
+        <button type="button" onclick="openJoinGroupLiveModal()" style="padding:7px 13px; border-radius:99px; background:#22c55e; color:#fff; font-size:11.5px; font-weight:800; flex-shrink:0; box-shadow:0 4px 12px rgba(34,197,94,0.4);">Join Live</button>
+      </div>
+
       <div id="pinned-banner" class="hidden" onclick="scrollToPinned()" style="position:relative; z-index:20; margin:58px 10px -52px; padding:7px 12px; border-radius:14px; background:var(--bg-pill); border:1px solid var(--border-strong); display:flex; align-items:center; justify-content:space-between; gap:8px;">
         <div class="flex-1"><div style="font-size:10.5px; font-weight:700; color:var(--accent);">Pinned Message</div><div id="pinned-banner-text" style="font-size:12px;" class="truncate"></div></div>
         <button type="button" onclick="event.stopPropagation(); unpinCurrentChat();" style="font-size:14px; color:var(--text-muted);">✕</button>
@@ -1751,18 +2015,11 @@
          HD AUDIO & VIDEO CALL OVERLAY (TELEGRAM SVG ICONS, GROUP GRID, QUALITY, FLIP, REACTIONS)
          ======================================================================= -->
     <div id="call-overlay" class="hidden" style="position:absolute; inset:0; z-index:96; background:radial-gradient(circle at top, #13283d 0%, #070e17 100%); display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;">
-      <!-- Top Status & Quality Bar -->
-      <div style="position:relative; z-index:25; padding:14px 16px 6px; display:flex; align-items:center; justify-content:space-between;">
-        <button type="button" onclick="cycleCallQuality()" style="padding:6px 11px; border-radius:99px; background:rgba(255,255,255,0.12); backdrop-filter:blur(10px); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; gap:7px;">
-          <span class="signal-bars"><span style="height:4px;"></span><span style="height:8px;"></span><span style="height:12px;"></span></span>
-          <span id="call-quality-label">HD 720p</span>
-        </button>
-        <div id="call-live-reactions" style="position:absolute; right:20px; bottom:-40px; pointer-events:none; font-size:28px;"></div>
-        <span id="call-mode-badge" style="padding:5px 10px; border-radius:99px; background:rgba(51,144,236,0.25); color:#7dd3fc; font-size:11px; font-weight:800;">Encrypted</span>
-      </div>
+      <!-- Clean Call Top Container (No HD 720p / Encrypted clutter) -->
+      <div id="call-live-reactions" style="position:absolute; right:20px; top:80px; z-index:25; pointer-events:none; font-size:28px;"></div>
 
       <video id="remote-video" autoplay playsinline class="hidden" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;"></video>
-      <video id="local-video" autoplay playsinline muted onclick="swapCallScreens()" class="hidden" style="position:absolute; top:60px; right:14px; width:108px; height:152px; border-radius:16px; object-fit:cover; border:2px solid rgba(255,255,255,0.35); z-index:22; background:#000; cursor:pointer; box-shadow:0 10px 26px rgba(0,0,0,0.5);"></video>
+      <video id="local-video" autoplay playsinline muted onclick="swapCallScreens()" class="hidden" style="position:absolute; top:max(38px, calc(env(safe-area-inset-top) + 14px)); right:14px; width:108px; height:152px; border-radius:16px; object-fit:cover; border:2px solid rgba(255,255,255,0.35); z-index:22; background:#000; cursor:pointer; box-shadow:0 10px 26px rgba(0,0,0,0.5); transform:scaleX(-1);"></video>
 
       <!-- Group Call Participant Grid -->
       <div id="group-call-grid" class="hidden" style="position:relative; z-index:15; flex:1; padding:12px; display:grid; grid-template-columns:repeat(2,1fr); gap:10px; align-content:center;"></div>
@@ -1776,20 +2033,27 @@
         <p id="call-status-text" style="font-size:14px; color:#7dd3fc; margin-top:4px;">Connecting...</p>
       </div>
 
-      <!-- Incoming Call Controls -->
-      <div id="call-incoming-controls" class="hidden" style="position:relative; z-index:25; padding:0 36px 46px; display:flex; justify-content:space-around;">
-        <button type="button" onclick="declineIncomingCall()" class="flex-col items-center" style="gap:7px;">
-          <div class="call-ctrl-btn danger" style="width:64px; height:64px;">
+      <!-- Incoming Call Controls (Telegram Swipe-Up to Answer + Decline) -->
+      <div id="call-incoming-controls" class="hidden" style="position:relative; z-index:25; padding:0 36px 42px; display:flex; align-items:flex-end; justify-content:space-around;">
+        <button type="button" onclick="declineIncomingCall()" class="flex-col items-center" style="gap:8px; padding-bottom:6px;">
+          <div class="call-ctrl-btn danger" style="width:64px; height:64px; box-shadow:0 8px 24px rgba(239,68,68,0.45);">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </div>
-          <span style="font-size:12px; color:#fff; font-weight:700;">Decline</span>
+          <span style="font-size:12.5px; color:#fff; font-weight:700;">Decline</span>
         </button>
-        <button type="button" onclick="acceptIncomingCall()" class="flex-col items-center" style="gap:7px;">
-          <div class="call-ctrl-btn" style="width:64px; height:64px; background:#22c55e;">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <div class="flex-col items-center" style="gap:8px;">
+          <div id="swipe-answer-track" class="swipe-answer-track">
+            <div class="swipe-chevrons">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="m18 15-6-6-6 6"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" style="margin-top:-9px; opacity:0.7;"><path d="m18 15-6-6-6 6"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" style="margin-top:-9px; opacity:0.45;"><path d="m18 15-6-6-6 6"/></svg>
+            </div>
+            <div id="swipe-answer-knob" class="swipe-answer-knob" role="button" aria-label="Slide up to answer">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </div>
           </div>
-          <span style="font-size:12px; color:#fff; font-weight:700;">Accept</span>
-        </button>
+          <span style="font-size:12.5px; color:#86efac; font-weight:700;">Slide up to Answer</span>
+        </div>
       </div>
 
       <!-- Active Call Controls (Instagram/Imo Reactions + Telegram SVG Buttons) -->
@@ -1953,7 +2217,7 @@
       globalSearch: '', contactSearch: '', inChatSearch: '',
       replyToId: null, editingMsgId: null, pendingImage: null, pendingFile: null, pendingViewOnce: false,
       selectedIds: new Set(), unreadCounts: {}, queuedMessages: [], lightboxSrc: '',
-      pendingOtp: null, pendingOtpUser: null, otpCooldown: 0,
+      pendingOtp: null, pendingOtpUser: null, awaitingEmailOtp: false, otpCooldown: 0,
       storyTrayOpen: false,
       alarms: [
         { id: 'al_default_1', name: 'Morning Class Wake-Up', time: '07:00', mission: 'notebook', days: ['Mon','Tue','Wed','Thu','Fri'], voiceId: 'mega_dorm', enabled: false, customVoice: null, customVoiceName: '' }
@@ -2125,12 +2389,14 @@
       const ptrLabel = document.getElementById('ptr-label');
       if (!list) return;
 
-      let startY = 0, pulling = false, pullDist = 0, refreshing = false;
-      const REFRESH_THRESHOLD = 130; // Must pull down deeply (>= 130px) to refresh!
-      const STORY_THRESHOLD = 55;
+      let startX = 0, startY = 0, pulling = false, pullDist = 0, refreshing = false;
+      const MIN_START_PULL = 48;      // Ignore light touches / accidental micro-scrolls
+      const REFRESH_THRESHOLD = 185;  // Smooth deep Telegram-style pull required to refresh
+      const STORY_THRESHOLD = 90;
 
       list.addEventListener('touchstart', (e) => {
-        if (refreshing || list.scrollTop > 2) return;
+        if (refreshing || list.scrollTop > 0 || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         pulling = true; pullDist = 0;
         ptrHeader.style.transition = 'none';
@@ -2138,13 +2404,19 @@
 
       list.addEventListener('touchmove', (e) => {
         if (!pulling || refreshing) return;
+        const dx = Math.abs(e.touches[0].clientX - startX);
         const dy = e.touches[0].clientY - startY;
-        if (dy <= 0) { ptrHeader.style.height = '0px'; return; }
-        if (list.scrollTop > 2) { pulling = false; ptrHeader.style.height = '0px'; return; }
+        // Cancel if scrolling up, not at very top, or horizontal swipe
+        if (dy <= 0 || list.scrollTop > 0 || (dy > 10 && dx > dy * 0.45)) {
+          pulling = false; pullDist = 0; ptrHeader.style.height = '0px';
+          return;
+        }
+        if (dy < MIN_START_PULL) { ptrHeader.style.height = '0px'; return; }
         pullDist = dy;
-        const visualH = Math.min(82, dy * 0.45);
+        const effective = dy - MIN_START_PULL;
+        const visualH = Math.min(76, effective * 0.42);
         ptrHeader.style.height = visualH + 'px';
-        ptrSpinner.style.transform = `rotate(${Math.min(360, dy * 2.2)}deg)`;
+        ptrSpinner.style.transform = `rotate(${Math.min(360, effective * 2.1)}deg)`;
 
         if (dy >= STORY_THRESHOLD && !state.storyTrayOpen) {
           setStoryTrayOpen(true);
@@ -2153,7 +2425,7 @@
           ptrLabel.textContent = 'Release to refresh ✓';
           ptrLabel.style.color = 'var(--accent)';
         } else {
-          ptrLabel.textContent = 'Keep pulling down to refresh...';
+          ptrLabel.textContent = 'Pull down to refresh...';
           ptrLabel.style.color = 'var(--text-muted)';
         }
       }, { passive: true });
@@ -2161,7 +2433,7 @@
       const endPull = async () => {
         if (!pulling) return;
         pulling = false;
-        ptrHeader.style.transition = 'height 260ms var(--ease)';
+        ptrHeader.style.transition = 'height 300ms cubic-bezier(.22,1,.36,1)';
         if (pullDist >= REFRESH_THRESHOLD && !refreshing) {
           refreshing = true;
           ptrHeader.style.height = '54px';
@@ -2176,7 +2448,7 @@
               ptrHeader.style.height = '0px';
               refreshing = false;
             }, 380);
-          }, 700);
+          }, 680);
         } else {
           ptrHeader.style.height = '0px';
         }
@@ -2185,33 +2457,42 @@
       list.addEventListener('touchend', endPull, { passive: true });
       list.addEventListener('touchcancel', endPull, { passive: true });
 
-      // Smooth Pull-to-Refresh INSIDE Chat Room (#chat-messages-list)
+      // Smooth Deep Pull-to-Refresh INSIDE Chat Room (#chat-messages-list)
       const chatList = document.getElementById('chat-messages-list');
       const chatPill = document.getElementById('chat-ptr-pill');
       const chatSpin = document.getElementById('chat-ptr-spin');
       const chatTxt = document.getElementById('chat-ptr-txt');
       if (chatList && chatPill) {
-        let csy = 0, cpull = false, cdist = 0;
-        chatList.addEventListener('touchstart', (e) => { if (chatList.scrollTop <= 2) { csy = e.touches[0].clientY; cpull = true; cdist = 0; } }, { passive: true });
-        chatList.addEventListener('touchmove', (e) => {
-          if (!cpull || chatList.scrollTop > 2) return;
-          cdist = e.touches[0].clientY - csy;
-          if (cdist > 40) {
-            chatPill.classList.add('show');
-            chatSpin.style.transform = `rotate(${Math.min(360, cdist * 2.4)}deg)`;
-            chatTxt.textContent = cdist >= 115 ? 'Release to refresh chat' : 'Pull down to refresh...';
+        let csx = 0, csy = 0, cpull = false, cdist = 0;
+        chatList.addEventListener('touchstart', (e) => {
+          if (chatList.scrollTop === 0 && e.touches.length === 1) {
+            csx = e.touches[0].clientX; csy = e.touches[0].clientY; cpull = true; cdist = 0;
           }
         }, { passive: true });
-        chatList.addEventListener('touchend', async () => {
+        chatList.addEventListener('touchmove', (e) => {
+          if (!cpull || chatList.scrollTop > 0) { cpull = false; chatPill.classList.remove('show'); return; }
+          const dx = Math.abs(e.touches[0].clientX - csx);
+          const dy = e.touches[0].clientY - csy;
+          if (dy <= 0 || (dy > 14 && dx > dy * 0.65)) { cpull = false; cdist = 0; chatPill.classList.remove('show'); return; }
+          cdist = dy;
+          if (cdist > 58) {
+            chatPill.classList.add('show');
+            chatSpin.style.transform = `rotate(${Math.min(360, (cdist - 58) * 2.3)}deg)`;
+            chatTxt.textContent = cdist >= 155 ? 'Release to refresh chat' : 'Pull down to refresh...';
+          }
+        }, { passive: true });
+        const endChatPull = async () => {
           if (!cpull) return;
           cpull = false;
-          if (cdist >= 115) {
+          if (cdist >= 155) {
             chatSpin.classList.add('spinning'); chatTxt.textContent = 'Refreshing...';
             await flushOfflineQueue(); renderChatRoom();
             setTimeout(() => { chatSpin.classList.remove('spinning'); chatTxt.textContent = 'Up to date ✓'; setTimeout(() => chatPill.classList.remove('show'), 450); }, 550);
-          } else { chatPill.classList.remove('show'); }
+          } else chatPill.classList.remove('show');
           cdist = 0;
-        }, { passive: true });
+        };
+        chatList.addEventListener('touchend', endChatPull, { passive: true });
+        chatList.addEventListener('touchcancel', endChatPull, { passive: true });
       }
     }
 
@@ -2285,6 +2566,32 @@
         catch (_) { db = dbPkg.getFirestore(app); }
         authPkg.setPersistence(auth, authPkg.browserLocalPersistence).catch(() => {});
 
+        // Complete Telegram-style Gmail verification link sign-in automatically when opened from Gmail
+        try {
+          if (authPkg.isSignInWithEmailLink(auth, window.location.href)) {
+            let linkEmail = safeLSGet('sovereign_email_link_addr') || '';
+            if (linkEmail) {
+              const res = await authPkg.signInWithEmailLink(auth, linkEmail, window.location.href);
+              safeLSRem('sovereign_email_link_addr');
+              const savedPhone = safeLSGet('sovereign_email_link_phone') || '';
+              safeLSRem('sovereign_email_link_phone');
+              state.awaitingEmailOtp = false;
+              const u = res.user;
+              const profile = {
+                uid: u.uid, name: (u.email || 'Member').split('@')[0],
+                username: (u.email || 'member').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, ''),
+                email: u.email || linkEmail, phone: savedPhone, emailOtpVerified: true,
+                color: '#3390ec', online: true, lastSeen: Date.now(), createdAt: Date.now()
+              };
+              const snap = await dbPkg.getDoc(dbPkg.doc(db, 'users', u.uid)).catch(() => null);
+              if (!snap || !snap.exists()) await dbPkg.setDoc(dbPkg.doc(db, 'users', u.uid), profile, { merge: true }).catch(() => {});
+              try { history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
+              await handleVerifiedUser(u);
+              return true;
+            }
+          }
+        } catch (_) {}
+
         authPkg.onAuthStateChanged(auth, async (fbUser) => {
           if (!fbUser) { if (!state.currentUser) navigateTo('welcome', false); return; }
           await handleVerifiedUser(fbUser);
@@ -2348,7 +2655,9 @@
           const fresh = state.users.find(u => u.uid === state.currentUser.uid);
           if (fresh) { state.currentUser = fresh; rememberAccount(fresh); }
         }
-        saveOfflineCache(); refreshActiveViews();
+        saveOfflineCache();
+        if (state.screen === 'chat') updateChatHeaderStatus();
+        else scheduleRefreshViews();
       }));
 
       cloud.unsubs.push(onSnapshot(collection(db, 'groups'), (snap) => {
@@ -2454,7 +2763,10 @@
       const idx = state.stories.findIndex(x => x.id === s.id);
       if (idx > -1) state.stories[idx] = s; else state.stories.unshift(s);
       saveOfflineCache(); refreshActiveViews();
-      if (db && auth?.currentUser) return fbModDb.setDoc(fbModDb.doc(db, 'stories', s.id), s, { merge: true }).catch(() => {});
+      // Skip Firestore 1MB limit for unlimited-size local blob video stories
+      if (db && auth?.currentUser && !(s.video && String(s.video).startsWith('blob:'))) {
+        return fbModDb.setDoc(fbModDb.doc(db, 'stories', s.id), s, { merge: true }).catch(() => {});
+      }
     };
     const deleteStoryDoc = (id) => {
       state.stories = state.stories.filter(s => s.id !== id);
@@ -2550,35 +2862,26 @@
 
     function showRichMessageNotification(msg, senderName) {
       const preview = msg.callLog ? msg.callLog.label : (msg.file ? `📎 ${msg.file.name}` : (msg.audio ? '🎤 Voice' : (msg.image ? '📷 Photo' : msg.text)));
-      // 1. Native System/Phone Notification (works in Web2App / Chrome)
-      if (state.prefs.systemNotif && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          const n = new Notification(senderName, { body: preview, tag: msg.chatId });
-          n.onclick = () => { window.focus(); openChatRoom(msg.chatId); };
-        } catch (_) {}
+      // Send directly to the phone's System Notification Bar (never crowd/stack banners over the app screen!)
+      if (typeof Notification !== 'undefined') {
+        if (Notification.permission === 'granted') {
+          try {
+            const n = new Notification(senderName, { body: preview, tag: msg.chatId, renotify: true });
+            n.onclick = () => { window.focus(); openChatRoom(msg.chatId); };
+            return;
+          } catch (_) {}
+        } else if (Notification.permission === 'default') {
+          Notification.requestPermission().then(p => {
+            if (p === 'granted') {
+              state.prefs.systemNotif = true; saveUserPrefs();
+              try {
+                const n = new Notification(senderName, { body: preview, tag: msg.chatId, renotify: true });
+                n.onclick = () => { window.focus(); openChatRoom(msg.chatId); };
+              } catch (_) {}
+            }
+          }).catch(() => {});
+        }
       }
-
-      // 2. Interactive Heads-Up Banner with Quick Reply & Mark as Read
-      const stack = document.getElementById('toast-stack');
-      const card = document.createElement('div');
-      card.className = 'toast-card';
-      const nid = 'notif_' + Date.now();
-      card.id = nid;
-      card.innerHTML = `
-        <div class="flex items-center justify-between" style="gap:8px; cursor:pointer;" onclick="openChatRoom('${msg.chatId}'); document.getElementById('${nid}')?.remove();">
-          <div class="flex-1">
-            <div style="font-size:13px; font-weight:800; color:var(--accent);">${esc(senderName)}</div>
-            <div style="font-size:12px; color:var(--text-primary);" class="truncate">${esc(preview)}</div>
-          </div>
-          <button type="button" onclick="event.stopPropagation(); markNotifAsRead('${msg.chatId}','${nid}')" style="padding:4px 9px; border-radius:99px; background:var(--accent-soft); color:var(--accent); font-size:10.5px; font-weight:800; flex-shrink:0;">Mark Read</button>
-        </div>
-        <div class="flex items-center" style="gap:6px;">
-          <input id="${nid}_inp" type="text" class="field flex-1" style="padding:7px 10px; font-size:12px; border-radius:99px;" placeholder="Quick reply..." />
-          <button type="button" onclick="sendQuickReply('${msg.chatId}','${nid}')" style="padding:7px 12px; border-radius:99px; background:var(--accent); color:#fff; font-size:11.5px; font-weight:800;">Reply</button>
-        </div>`;
-      stack.appendChild(card);
-      let autoClose = setTimeout(() => card.remove(), 7500);
-      card.addEventListener('pointerdown', () => clearTimeout(autoClose));
     }
 
     function markNotifAsRead(chatId, nid) {
@@ -2653,12 +2956,17 @@
       else copyText(text, 'Invite Copied');
     }
 
+    let toastDismissTimer = null;
     function showToast(title, detail = '') {
       const stack = document.getElementById('toast-stack');
+      if (!stack) return;
+      clearTimeout(toastDismissTimer);
+      stack.innerHTML = ''; // Never stack multiple alerts on screen
       const card = document.createElement('div'); card.className = 'toast-card';
-      card.innerHTML = `<div class="flex items-center justify-between" style="gap:10px;"><div class="flex-1"><div style="font-size:12.5px; font-weight:700;">${esc(title)}</div>${detail ? `<div style="font-size:11px; color:var(--text-muted);" class="truncate">${esc(detail)}</div>` : ''}</div><span style="width:8px; height:8px; border-radius:50%; background:var(--accent); flex-shrink:0;"></span></div>`;
+      card.style.padding = '9px 13px';
+      card.innerHTML = `<div class="flex items-center justify-between" style="gap:10px;"><div class="flex-1"><div style="font-size:12px; font-weight:700;">${esc(title)}</div>${detail ? `<div style="font-size:11px; color:var(--text-muted);" class="truncate">${esc(detail)}</div>` : ''}</div><span style="width:7px; height:7px; border-radius:50%; background:var(--accent); flex-shrink:0;"></span></div>`;
       stack.appendChild(card);
-      setTimeout(() => { card.style.opacity = '0'; card.style.transition = 'opacity 180ms'; setTimeout(() => card.remove(), 200); }, 2600);
+      toastDismissTimer = setTimeout(() => { card.style.opacity = '0'; card.style.transition = 'opacity 180ms'; setTimeout(() => card.remove(), 200); }, 2100);
     }
 
     function showPermissionHelp(permName) {
@@ -2713,7 +3021,19 @@
       if (screenName === 'wallpapers') renderWallpaperPicker();
     }
 
+    let refreshDebounceTimer = null;
+    function scheduleRefreshViews() {
+      clearTimeout(refreshDebounceTimer);
+      refreshDebounceTimer = setTimeout(() => {
+        requestAnimationFrame(() => refreshActiveViewsNow());
+      }, 220);
+    }
+
     function refreshActiveViews() {
+      scheduleRefreshViews();
+    }
+
+    function refreshActiveViewsNow() {
       if (!state.currentUser) return;
       if (state.screen === 'main') renderMainScreen();
       if (state.screen === 'dormhub') renderDormHub();
@@ -2724,9 +3044,10 @@
       }
     }
 
-    function openAuth(tab = 'signup', prefill = '') {
-      setAuthTab(tab);
-      if (prefill && tab === 'signin') document.getElementById('signin-email').value = prefill;
+    function openAuth(tab = 'phone', prefill = '') {
+      // Always open Telegram-exact Phone -> Email -> OTP flow
+      setAuthTab('phone');
+      showTgPhoneStep('phone');
       navigateTo('auth');
     }
 
@@ -2740,6 +3061,169 @@
       document.getElementById('auth-panel-signup').classList.toggle('hidden', tab !== 'signup');
       document.getElementById('auth-panel-phone').classList.toggle('hidden', tab !== 'phone');
       document.getElementById('auth-panel-signin').classList.toggle('hidden', tab !== 'signin');
+    }
+
+
+    // Telegram 4-Step Login & Verification Flow JS (62032 -> 62034 -> 62036 -> 62038)
+    const TG_COUNTRIES = [
+      { flag: '🇪🇹', name: 'Ethiopia', code: '+251' },
+      { flag: '🇰🇪', name: 'Kenya', code: '+254' },
+      { flag: '🇺🇸', name: 'United States', code: '+1' },
+      { flag: '🇬🇧', name: 'United Kingdom', code: '+44' },
+      { flag: '🇦🇪', name: 'United Arab Emirates', code: '+971' },
+      { flag: '🇸🇦', name: 'Saudi Arabia', code: '+966' },
+      { flag: '🇩🇪', name: 'Germany', code: '+49' },
+      { flag: '🇨🇦', name: 'Canada', code: '+1' }
+    ];
+    let tgPendingPhone = '';
+
+    function showTgPhoneStep(step) {
+      document.getElementById('tg-step-phone')?.classList.toggle('active', step === 'phone');
+      document.getElementById('tg-step-email')?.classList.toggle('active', step === 'email');
+    }
+
+    function openCountryPickerModal() {
+      openModal(`
+        <h3 style="font-size:16px; font-weight:800; margin-bottom:10px;">Select Country</h3>
+        <div class="flex-col" style="gap:6px;">
+          ${TG_COUNTRIES.map(c => `
+            <button type="button" onclick="selectTgCountry('${c.flag}','${esc(c.name)}','${c.code}')" class="btn-secondary" style="display:flex; justify-content:space-between; align-items:center; padding:11px 14px;">
+              <span>${c.flag} ${esc(c.name)}</span><strong style="color:var(--accent);">${c.code}</strong>
+            </button>`).join('')}
+        </div>
+      `);
+    }
+
+    function selectTgCountry(flag, name, code) {
+      document.getElementById('tg-country-display').textContent = `${flag} ${name}`;
+      document.getElementById('phone-cc').value = code;
+      closeModal();
+    }
+
+    function formatTgPhoneDisplay(cc, rawDigits) {
+      const d = rawDigits.replace(/\D/g, '');
+      const parts = d.match(/.{1,3}/g) || [];
+      return `${cc} ${parts.join(' ')}`.trim();
+    }
+
+    function tgPhoneKey(k) {
+      const inp = document.getElementById('phone-num');
+      if (!inp) return;
+      let digits = inp.value.replace(/\D/g, '');
+      if (k === 'back') digits = digits.slice(0, -1);
+      else if (digits.length < 12) digits += k;
+      inp.value = (digits.match(/.{1,3}/g) || []).join(' ');
+      document.getElementById('phone-err')?.classList.add('hidden');
+    }
+
+    function openTgPhoneConfirm() {
+      const err = document.getElementById('phone-err');
+      err?.classList.add('hidden');
+      const cc = (document.getElementById('phone-cc')?.value || '+251').trim();
+      const raw = (document.getElementById('phone-num')?.value || '').replace(/\D/g, '');
+      if (raw.length < 7) {
+        if (err) { err.textContent = 'Please enter a valid phone number.'; err.classList.remove('hidden'); }
+        return;
+      }
+      tgPendingPhone = cc + raw.replace(/^0+/, '');
+      document.getElementById('tg-confirm-num-display').textContent = formatTgPhoneDisplay(cc, raw);
+      document.getElementById('tg-phone-confirm-modal').classList.remove('hidden');
+    }
+
+    function closeTgPhoneConfirm() {
+      document.getElementById('tg-phone-confirm-modal').classList.add('hidden');
+    }
+
+    function confirmTgPhoneNumber() {
+      closeTgPhoneConfirm();
+      showTgPhoneStep('email');
+      setTimeout(() => document.getElementById('tg-login-email')?.focus(), 200);
+    }
+
+    async function submitTgLoginEmail() {
+      const err = document.getElementById('tg-email-err');
+      err?.classList.add('hidden');
+      const email = (document.getElementById('tg-login-email')?.value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        if (err) { err.textContent = 'Please enter a valid email address.'; err.classList.remove('hidden'); }
+        return;
+      }
+      const btn = document.getElementById('tg-email-next-btn');
+      if (btn) btn.disabled = true;
+      state.awaitingEmailOtp = true;
+      try {
+        await initFirebaseIfOnline();
+        const uid = auth?.currentUser?.uid || ('u_' + Date.now());
+        const baseName = email.split('@')[0].replace(/[^a-zA-Z0-9 ]/g, ' ').trim() || 'Member';
+        state.pendingOtpUser = {
+          uid, name: baseName.charAt(0).toUpperCase() + baseName.slice(1),
+          username: email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, ''),
+          email, phone: tgPendingPhone || '', color: '#3390ec', online: true, lastSeen: Date.now()
+        };
+        navigateTo('verify');
+        await dispatchEmailOtp(uid, email);
+      } catch (ex) {
+        state.awaitingEmailOtp = false;
+        if (err) { err.textContent = ex.message || 'Could not send verification code.'; err.classList.remove('hidden'); }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function signInWithGoogleFlow() {
+      const err = document.getElementById('tg-email-err');
+      err?.classList.add('hidden');
+      if (!navigator.onLine) {
+        if (err) { err.textContent = 'Internet connection required for Google Sign-In.'; err.classList.remove('hidden'); }
+        return;
+      }
+      try {
+        await initFirebaseIfOnline();
+        if (!auth || !fbModAuth) throw new Error('Firebase Auth unavailable.');
+        const provider = new fbModAuth.GoogleAuthProvider();
+        const res = await fbModAuth.signInWithPopup(auth, provider);
+        const u = res.user;
+        state.awaitingEmailOtp = false;
+        const profile = {
+          uid: u.uid, name: u.displayName || (u.email || 'Member').split('@')[0],
+          username: (u.email || 'member').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, ''),
+          email: u.email || '', phone: tgPendingPhone || u.phoneNumber || '',
+          photo: u.photoURL || null, color: '#3390ec', online: true, lastSeen: Date.now(), createdAt: Date.now()
+        };
+        if (db && fbModDb) {
+          const snap = await fbModDb.getDoc(fbModDb.doc(db, 'users', u.uid));
+          if (!snap.exists()) await fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), profile, { merge: true });
+        }
+        await handleVerifiedUser(u);
+      } catch (ex) {
+        if (err) { err.textContent = ex?.message || 'Google Sign-In cancelled or blocked in WebView. Enter your email above instead.'; err.classList.remove('hidden'); }
+      }
+    }
+
+    function updateTgOtpBoxHighlight() {
+      const boxes = [...document.querySelectorAll('#email-otp-boxes .otp-digit')];
+      const firstEmpty = boxes.findIndex(b => !b.value);
+      boxes.forEach((b, i) => {
+        b.classList.toggle('filled', Boolean(b.value));
+        b.classList.toggle('active', i === (firstEmpty === -1 ? boxes.length - 1 : firstEmpty));
+      });
+    }
+
+    function tgOtpKey(k) {
+      const boxes = [...document.querySelectorAll('#email-otp-boxes .otp-digit')];
+      if (!boxes.length) return;
+      if (k === 'back') {
+        for (let i = boxes.length - 1; i >= 0; i--) {
+          if (boxes[i].value) { boxes[i].value = ''; break; }
+        }
+      } else {
+        const emptyIdx = boxes.findIndex(b => !b.value);
+        if (emptyIdx > -1) boxes[emptyIdx].value = k;
+      }
+      updateTgOtpBoxHighlight();
+      if (boxes.every(b => b.value)) {
+        setTimeout(() => verifyEmailOtpCode(), 120);
+      }
     }
 
     // OTP 6-box keyboard auto-advance
@@ -2822,7 +3306,24 @@
 
       const cfg = getEmailJsCfg();
       if (!cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
-        statusBox.innerHTML = '⚠️ <b>Gmail OTP Sender not configured yet.</b> Tap <b>⚙️ Configure Gmail OTP Sender (EmailJS)</b> above and add your free EmailJS Service ID, Template ID &amp; Public Key so real 6-digit codes are sent to Gmail.';
+        // Also send Firebase Email Sign-In Link to Gmail Primary Inbox if online
+        if (auth && fbModAuth && navigator.onLine) {
+          try {
+            const actionCodeSettings = { url: window.location.href.split('#')[0], handleCodeInApp: true };
+            safeLSSet('sovereign_email_link_addr', email);
+            safeLSSet('sovereign_email_link_phone', tgPendingPhone || '');
+            await fbModAuth.sendSignInLinkToEmail(auth, email, actionCodeSettings);
+            statusBox.style.background = 'rgba(16,185,129,0.15)';
+            statusBox.style.color = '#34d399';
+            statusBox.textContent = `Verification link sent to ${email}. Open your Gmail inbox and tap the link to sign in.`;
+            statusBox.classList.remove('hidden');
+            startOtpCooldown();
+            return;
+          } catch (_) {}
+        }
+        statusBox.style.background = 'var(--danger-soft)';
+        statusBox.style.color = 'var(--danger)';
+        statusBox.textContent = 'Email OTP sender is not configured yet. Ask the app owner to add EmailJS keys in index.html or enable Email Link in Firebase.';
         statusBox.classList.remove('hidden');
         startOtpCooldown();
         return;
@@ -2863,6 +3364,35 @@
       await dispatchEmailOtp(state.pendingOtp.uid, state.pendingOtp.email);
     }
 
+    async function verifyViaFirebaseGmail() {
+      const err = document.getElementById('verify-status-box');
+      if (!auth?.currentUser) return openAuth('signin');
+      try {
+        await auth.currentUser.reload();
+        if (auth.currentUser.emailVerified) {
+          state.awaitingEmailOtp = false;
+          const u = state.pendingOtpUser || { uid: auth.currentUser.uid, name: auth.currentUser.email.split('@')[0], email: auth.currentUser.email, phone: '', color: '#3390ec' };
+          u.emailOtpVerified = true;
+          state.currentUser = u;
+          rememberAccount(u);
+          await saveUserDoc(u);
+          await ensureJoinedDefaultGroup(u.uid);
+          await startCloudListeners(auth.currentUser);
+          startPresenceHeartbeat();
+          showToast('Gmail Verified ✓', 'Welcome to The Sovereign 6!');
+          navigateTo('main');
+        } else {
+          err.style.background = 'var(--danger-soft)';
+          err.style.color = 'var(--danger)';
+          err.textContent = 'Not confirmed yet. Open Gmail Inbox, tap the verification link from Google Firebase, then tap this button again.';
+          err.classList.remove('hidden');
+        }
+      } catch (ex) {
+        err.textContent = ex?.message || 'Verification check failed.';
+        err.classList.remove('hidden');
+      }
+    }
+
     async function verifyEmailOtpCode() {
       const err = document.getElementById('verify-status-box'); err.classList.add('hidden');
       const entered = [...document.querySelectorAll('#email-otp-boxes .otp-digit')].map(i => i.value).join('');
@@ -2872,6 +3402,7 @@
 
       const u = state.pendingOtpUser;
       if (u) {
+        state.awaitingEmailOtp = false;
         u.emailOtpVerified = true;
         state.currentUser = u;
         rememberAccount(u);
@@ -2900,6 +3431,7 @@
 
       const btn = document.getElementById('reg-submit-btn');
       btn.disabled = true; btn.textContent = 'Sending Email OTP...';
+      state.awaitingEmailOtp = true;
       try {
         const cred = await fbModAuth.createUserWithEmailAndPassword(auth, email, password);
         const newUser = {
@@ -2913,7 +3445,7 @@
         await dispatchEmailOtp(cred.user.uid, email);
         navigateTo('verify');
       } catch (ex) {
-        err.textContent = ex.message; err.classList.remove('hidden');
+        state.awaitingEmailOtp = false; err.textContent = ex.message; err.classList.remove('hidden');
       } finally { btn.disabled = false; btn.textContent = 'Send Email OTP & Register'; }
     });
 
@@ -2926,6 +3458,7 @@
       const pw = document.getElementById('signin-password').value;
       const btn = document.getElementById('signin-submit-btn');
       btn.disabled = true; btn.textContent = 'Sending Login OTP...';
+      state.awaitingEmailOtp = true;
       try {
         const cred = await fbModAuth.signInWithEmailAndPassword(auth, email, pw);
         let uDoc = null;
@@ -2935,7 +3468,7 @@
         navigateTo('verify');
         await dispatchEmailOtp(cred.user.uid, email);
       } catch (ex) {
-        err.textContent = ex.message; err.classList.remove('hidden');
+        state.awaitingEmailOtp = false; err.textContent = ex.message; err.classList.remove('hidden');
       } finally { btn.disabled = false; btn.textContent = 'Login & Start Messaging'; }
     });
 
@@ -2989,10 +3522,10 @@
       await initFirebaseIfOnline();
       fbModAuth.sendPasswordResetEmail(auth, em).then(() => showToast('Reset Email Sent', em)).catch(e => showToast('Error', e.message));
     }
-    async function signOutToAuth() { stopCloudListeners(); if (auth) await fbModAuth.signOut(auth).catch(() => {}); state.currentUser = null; saveOfflineCache(); openAuth('signin'); }
+    async function signOutToAuth() { state.awaitingEmailOtp = false; stopCloudListeners(); if (auth) await fbModAuth.signOut(auth).catch(() => {}); state.currentUser = null; saveOfflineCache(); openAuth('signin'); }
 
     async function handleVerifiedUser(fbUser) {
-      if (state.screen === 'verify') return; // Wait for OTP completion
+      if (state.awaitingEmailOtp || state.screen === 'verify') return; // Strict OTP gate: block until 6-digit OTP entered!
       await startCloudListeners(fbUser);
       try {
         const snap = await fbModDb.getDoc(fbModDb.doc(db, 'users', fbUser.uid));
@@ -3107,8 +3640,11 @@
 
     function setProfilePostsTab(t) { state.profilePostsTab = t; renderProfileView(); }
     let profileHeroExpanded = false;
+    function handleProfileImgTap(ev, src) {
+      if (profileHeroExpanded) { ev.stopPropagation(); openLightbox(src); }
+    }
     function setProfileHeroExpanded(exp) {
-      profileHeroExpanded = exp;
+      profileHeroExpanded = exp; window.__profExp = exp;
       const hero = document.getElementById('tg-profile-hero');
       if (!hero) return;
       hero.classList.toggle('expanded', exp);
@@ -3144,7 +3680,7 @@
         seg.innerHTML = gallery.map((_, i) => `<div class="profile-seg ${i === 0 ? 'active' : ''}"></div>`).join('');
         track.innerHTML = gallery.map(item => `
           <div class="profile-slide">
-            ${item.type === 'video' ? `<video src="${item.src}" autoplay muted loop playsinline></video>` : `<img src="${item.src}" />`}
+            ${item.type === 'video' ? `<video src="${item.src}" autoplay muted loop playsinline onclick="if(window.__profExp){event.stopPropagation(); this.paused?this.play():this.pause();}"></video>` : `<img src="${item.src}" onclick="handleProfileImgTap(event,'${item.src}')" />`}
           </div>`).join('');
         track.onscroll = () => {
           const idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
@@ -3240,17 +3776,15 @@
       });
       document.getElementById('story-vid-inp').addEventListener('change', (e) => {
         const f = e.target.files?.[0]; if (!f) return;
-        if (f.size > 900 * 1024) return showToast('Video Too Large', 'Keep clip under 900 KB for cloud sync.');
-        const r = new FileReader();
-        r.onload = (ev) => {
-          mediaData = ev.target.result; mediaType = 'video';
+        const loadVid = (src) => {
+          mediaData = src; mediaType = 'video';
           document.getElementById('story-prev').innerHTML = `<video id="story-trim-vid" src="${mediaData}" muted autoplay loop playsinline style="width:100%; height:100%; object-fit:cover;"></video>`;
           const v = document.getElementById('story-trim-vid');
           v.onloadedmetadata = () => {
-            vidDuration = Math.max(1, Math.min(30, Math.round(v.duration || 15)));
+            vidDuration = Math.max(1, Math.min(60, Math.round(v.duration || 15)));
             vidStart = 0; vidEnd = vidDuration;
             const sr = document.getElementById('vid-start-rng'), er = document.getElementById('vid-end-rng');
-            sr.max = vidDuration - 1; sr.value = 0;
+            sr.max = Math.max(1, vidDuration - 1); sr.value = 0;
             er.max = vidDuration; er.value = vidDuration;
             document.getElementById('vid-trim-label').textContent = `0s – ${vidDuration}s (${vidDuration}s)`;
             document.getElementById('vid-trim-box').classList.remove('hidden');
@@ -3263,7 +3797,14 @@
             sr.oninput = updateTrim; er.oninput = updateTrim;
           };
         };
-        r.readAsDataURL(f);
+        // Unlimited video size support: DataURL for small clips, zero-limit ObjectURL for large MB/GB videos!
+        if (f.size <= 750 * 1024) {
+          const r = new FileReader();
+          r.onload = (ev) => loadVid(ev.target.result);
+          r.readAsDataURL(f);
+        } else {
+          loadVid(URL.createObjectURL(f));
+        }
       });
       document.getElementById('story-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -3351,12 +3892,29 @@
     function openStoryViewersSheet() {
       const st = activeStoryList[activeStoryIdx]; if (!st) return;
       clearInterval(storyTimer);
-      const viewers = (st.viewers || []).map(uid => getUserByUid(uid)).filter(Boolean);
+      const allUids = [...new Set([...(st.viewers || []), ...(st.likes || [])])];
+      const viewers = allUids.map(uid => getUserByUid(uid)).filter(Boolean);
       const likesSet = new Set(st.likes || []);
       openModal(`
-        <h3 style="font-size:16px; font-weight:800; margin-bottom:10px;">Story Views (${viewers.length})</h3>
-        <div class="flex-col" style="gap:8px; margin-bottom:12px;">
-          ${viewers.map(v => `<div class="flex items-center justify-between" style="padding:7px 10px; border-radius:12px; background:var(--bg-elevated);"><div class="flex items-center" style="gap:8px;">${avatarHTML(v,32,11)}<span style="font-size:13.5px; font-weight:600;">${esc(v.name)}</span></div><span>${likesSet.has(v.uid) ? '❤️' : '👁'}</span></div>`).join('') || '<p style="font-size:12.5px; color:var(--text-muted);">No views yet.</p>'}
+        <div class="flex items-center justify-between" style="margin-bottom:10px;">
+          <h3 style="font-size:16px; font-weight:800;">Story Activity</h3>
+          <div class="flex items-center" style="gap:10px; font-size:12px; font-weight:800;">
+            <span style="color:var(--accent);">👁 ${viewers.length} Views</span>
+            <span style="color:#ef4444;">❤️ ${likesSet.size} Likes</span>
+          </div>
+        </div>
+        <div class="flex-col" style="gap:7px; margin-bottom:12px; max-height:260px; overflow-y:auto;">
+          ${viewers.map(v => `
+            <div class="flex items-center justify-between" style="padding:8px 10px; border-radius:12px; background:var(--bg-elevated);">
+              <div class="flex items-center" style="gap:9px; min-width:0;">
+                ${avatarHTML(v, 34, 12)}
+                <div style="min-width:0;">
+                  <div style="font-size:13.5px; font-weight:700;" class="truncate">${esc(v.name)}</div>
+                  <div style="font-size:10.5px; color:var(--text-muted);">${likesSet.has(v.uid) ? 'Viewed & Liked your story' : 'Viewed your story'}</div>
+                </div>
+              </div>
+              <span style="font-size:16px;">${likesSet.has(v.uid) ? '❤️' : '👁'}</span>
+            </div>`).join('') || '<p style="font-size:12.5px; color:var(--text-muted); text-align:center; padding:14px 0;">No views or likes yet.</p>'}
         </div>
         <button type="button" onclick="closeModal()" class="btn-primary">Close</button>
       `);
@@ -4197,7 +4755,7 @@
       `);
       document.getElementById('cg-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const grp = { id: (isCh ? 'ch_' : 'grp_') + Date.now(), type, name: document.getElementById('cg-name').value.trim(), code, description: document.getElementById('cg-desc').value.trim() || (isCh ? 'Broadcast Channel' : 'Group Chat'), memberUids: [state.currentUser.uid], adminUid: state.currentUser.uid, pinned: false, createdAt: Date.now() };
+        const grp = { id: (isCh ? 'ch_' : 'grp_') + Date.now(), type, name: document.getElementById('cg-name').value.trim(), code, description: document.getElementById('cg-desc').value.trim() || (isCh ? 'Broadcast Channel' : 'Group Chat'), memberUids: [state.currentUser.uid], ownerUid: state.currentUser.uid, adminUid: state.currentUser.uid, adminUids: [state.currentUser.uid], adminsOnly: isCh, pinned: false, createdAt: Date.now() };
         state.groups.unshift(grp); await saveGroupDoc(grp); closeModal();
         const shareTxt = buildShareableInviteText(grp.name, code, isCh);
         openModal(`
@@ -4286,7 +4844,7 @@
       document.getElementById('btn-sms-bar').classList.toggle('hidden', !dmPeerForBar?.phone);
       document.getElementById('btn-audio-call').classList.toggle('hidden', !canCall);
       document.getElementById('btn-video-call').classList.toggle('hidden', !canCall);
-      const canPost = !isChannel || grp.adminUid === state.currentUser.uid;
+      const canPost = !isGrp || (!isChannel && !grp.adminsOnly) || isGroupAdminOrOwner(grp, state.currentUser.uid);
       document.getElementById('chat-composer').classList.toggle('hidden', !canPost);
       document.getElementById('channel-readonly-bar').classList.toggle('hidden', canPost);
 
@@ -4296,6 +4854,17 @@
       else { const peer = getChatPeer(chatId); avEl.style.background = peer?.photo ? 'transparent' : (peer?.color || '#3390ec'); avEl.innerHTML = peer?.photo ? `<img src="${peer.photo}" />` : esc(getInitials(peer?.name || '?')); document.getElementById('chat-hdr-title').textContent = peer ? peer.name : 'Chat'; }
       updateChatHeaderStatus();
 
+      const liveBar = document.getElementById('group-live-banner');
+      if (liveBar) {
+        if (isGrp && grp?.activeLiveCall && (Date.now() - (grp.activeLiveCall.startedAt || 0) < 3 * 3600 * 1000)) {
+          const pCnt = (grp.activeLiveCall.participants || []).length;
+          document.getElementById('group-live-title').textContent = grp.activeLiveCall.type === 'video' ? 'Live Video Room' : 'Live Voice Chat';
+          document.getElementById('group-live-sub').textContent = `${pCnt} member${pCnt === 1 ? '' : 's'} live • Hosted by ${grp.activeLiveCall.hostName || 'Owner'}`;
+          liveBar.classList.remove('hidden');
+        } else {
+          liveBar.classList.add('hidden');
+        }
+      }
       const pinnedMsg = grp?.pinnedMsgId ? state.messages.find(m => m.id === grp.pinnedMsgId) : null;
       const pinBanner = document.getElementById('pinned-banner');
       if (pinnedMsg) { pinBanner.classList.remove('hidden'); document.getElementById('pinned-banner-text').textContent = pinnedMsg.text || 'Media'; } else pinBanner.classList.add('hidden');
@@ -4618,29 +5187,181 @@
       }
     }
 
+
+    // Group & Channel Owner / Admin Permission Helpers + Real Contact Member Add
+    function getGroupOwnerUid(grp) {
+      return grp?.ownerUid || grp?.adminUid || (grp?.memberUids?.[0] || '');
+    }
+    function getGroupAdmins(grp) {
+      const set = new Set(Array.isArray(grp?.adminUids) ? grp.adminUids : []);
+      const ow = getGroupOwnerUid(grp);
+      if (ow) set.add(ow);
+      if (grp?.adminUid) set.add(grp.adminUid);
+      return [...set];
+    }
+    function isGroupOwner(grp, uid) {
+      return Boolean(grp && uid && getGroupOwnerUid(grp) === uid);
+    }
+    function isGroupAdminOrOwner(grp, uid) {
+      return Boolean(grp && uid && getGroupAdmins(grp).includes(uid));
+    }
+
+    function openAddGroupMembersModal(grpId) {
+      const grp = getGroupById(grpId);
+      if (!grp) return;
+      const existing = new Set(grp.memberUids || []);
+      const candidates = state.users.filter(u => u.uid && !existing.has(u.uid));
+      openModal(`
+        <div class="flex items-center justify-between" style="margin-bottom:10px;">
+          <h3 style="font-size:16px; font-weight:800;">Add Members to ${esc(grp.name)}</h3>
+          <button type="button" onclick="openChatInfoSheet()" style="font-size:12px; color:var(--accent); font-weight:700;">Back</button>
+        </div>
+        ${candidates.length === 0
+          ? `<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13px;">All registered contacts are already in this ${grp.type === 'channel' ? 'channel' : 'group'}.</div>`
+          : `<div class="flex-col" style="gap:7px; max-height:280px; overflow-y:auto;">
+              ${candidates.map(u => `
+                <div class="flex items-center justify-between" style="padding:8px 10px; border-radius:11px; background:var(--bg-elevated);">
+                  <div class="flex items-center" style="gap:9px; min-width:0;">
+                    ${avatarHTML(u, 34, 12)}
+                    <div style="min-width:0;">
+                      <div style="font-size:13.5px; font-weight:700;" class="truncate">${esc(u.name)}</div>
+                      <div style="font-size:11px; color:var(--text-muted);">@${esc(u.username || 'user')}</div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="addMemberToGroup('${grp.id}','${u.uid}')" class="btn-primary" style="width:auto; padding:6px 12px; font-size:12px; border-radius:9px;">Add</button>
+                </div>`).join('')}
+            </div>`}
+      `);
+    }
+
+    async function addMemberToGroup(grpId, uid) {
+      const grp = getGroupById(grpId);
+      const user = getUserByUid(uid);
+      if (!grp || !user) return;
+      grp.memberUids = Array.isArray(grp.memberUids) ? grp.memberUids : [];
+      if (!grp.memberUids.includes(uid)) grp.memberUids.push(uid);
+      await saveGroupDoc(grp);
+      await saveMessageDoc({
+        id: 'm_sys_' + Date.now(), chatId: grp.id, senderUid: state.currentUser.uid,
+        senderName: state.currentUser.name, text: `👤 ${state.currentUser.name} added ${user.name} to ${grp.name}`,
+        seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now()
+      });
+      showToast('Member Added ✓', `${user.name} joined ${grp.name}`);
+      openAddGroupMembersModal(grpId);
+    }
+
+    async function toggleGroupMemberAdmin(grpId, uid) {
+      const grp = getGroupById(grpId);
+      if (!grp || !isGroupOwner(grp, state.currentUser.uid)) return;
+      grp.adminUids = getGroupAdmins(grp);
+      const idx = grp.adminUids.indexOf(uid);
+      const user = getUserByUid(uid);
+      if (idx > -1) {
+        grp.adminUids.splice(idx, 1);
+        showToast('Admin Removed', user ? user.name : '');
+      } else {
+        grp.adminUids.push(uid);
+        showToast('Promoted to Admin 🛡️', user ? user.name : '');
+      }
+      await saveGroupDoc(grp);
+      openChatInfoSheet();
+    }
+
+    async function removeGroupMember(grpId, uid) {
+      const grp = getGroupById(grpId);
+      if (!grp || !isGroupAdminOrOwner(grp, state.currentUser.uid) || isGroupOwner(grp, uid)) return;
+      const user = getUserByUid(uid);
+      grp.memberUids = (grp.memberUids || []).filter(id => id !== uid);
+      grp.adminUids = (grp.adminUids || []).filter(id => id !== uid);
+      await saveGroupDoc(grp);
+      showToast('Member Removed', user ? user.name : '');
+      openChatInfoSheet();
+    }
+
+    async function toggleGroupAdminsOnly(grpId) {
+      const grp = getGroupById(grpId);
+      if (!grp || !isGroupOwner(grp, state.currentUser.uid)) return;
+      grp.adminsOnly = !grp.adminsOnly;
+      await saveGroupDoc(grp);
+      renderChatRoom();
+      openChatInfoSheet();
+      showToast(grp.adminsOnly ? 'Admins Only Mode ON 🔒' : 'Everyone Can Post ✓');
+    }
+
     function openChatInfoSheet() {
       const chatId = state.activeChatId; if (!chatId) return;
       if (isGroupChatId(chatId)) {
-        const grp = getGroupById(chatId), members = (grp.memberUids || []).map(u => getUserByUid(u)).filter(Boolean);
+        const grp = getGroupById(chatId);
+        if (!grp) return;
+        const ownerUid = getGroupOwnerUid(grp);
+        const meOwner = isGroupOwner(grp, state.currentUser.uid);
+        const meAdmin = isGroupAdminOrOwner(grp, state.currentUser.uid);
+        const members = (grp.memberUids || []).map(u => getUserByUid(u)).filter(Boolean);
         const shareTxt = buildShareableInviteText(grp.name, grp.code, grp.type === 'channel');
         openModal(`
-          <div class="flex items-center justify-between" style="margin-bottom:10px;"><h3 style="font-size:16px; font-weight:800;">${esc(grp.name)}</h3><button type="button" onclick="closeModal()" style="font-size:12px; color:var(--text-muted); font-weight:700;">Close</button></div>
+          <div class="flex items-center justify-between" style="margin-bottom:10px;">
+            <div>
+              <h3 style="font-size:16px; font-weight:800;">${esc(grp.name)}</h3>
+              <div style="font-size:11px; color:var(--text-muted);">${grp.type === 'channel' ? 'Channel' : 'Group'} • ${members.length} member${members.length === 1 ? '' : 's'}</div>
+            </div>
+            <button type="button" onclick="closeModal()" style="font-size:12px; color:var(--text-muted); font-weight:700;">Close</button>
+          </div>
+
+          ${meAdmin ? `
+            <div class="flex-col" style="gap:7px; margin-bottom:12px;">
+              <button type="button" onclick="openAddGroupMembersModal('${grp.id}')" class="btn-primary" style="padding:10px;">➕ Add Members from Contacts</button>
+              ${meOwner ? `
+                <button type="button" onclick="toggleGroupAdminsOnly('${grp.id}')" class="btn-secondary" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px;">
+                  <span>🔒 Admins Only Can Post</span>
+                  <strong style="color:${grp.adminsOnly ? 'var(--accent)' : 'var(--text-muted)'};">${grp.adminsOnly ? 'ON' : 'OFF'}</strong>
+                </button>` : ''}
+            </div>` : ''}
+
           <div style="padding:10px; border-radius:12px; background:var(--bg-elevated); margin-bottom:12px;">
-            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">DIRECT INVITE CODE</div>
-            <div style="font-size:16px; font-weight:800; color:var(--accent); margin:4px 0;">${esc(grp.code)}</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-              <button type="button" onclick="copyText(${JSON.stringify(shareTxt)},'Copied')" class="btn-secondary" style="padding:8px;">Copy</button>
-              <button type="button" onclick="shareInvite('${esc(grp.name)}','${esc(grp.code)}',${grp.type === 'channel'})" class="btn-primary" style="padding:8px;">Share</button>
+            <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;">INVITE LINK / CODE</div>
+            <div style="font-size:15px; font-weight:800; color:var(--accent); margin:3px 0;">${esc(grp.code)}</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+              <button type="button" onclick="copyText(${JSON.stringify(shareTxt)},'Copied')" class="btn-secondary" style="padding:7px;">Copy Link</button>
+              <button type="button" onclick="shareInvite('${esc(grp.name)}','${esc(grp.code)}',${grp.type === 'channel'})" class="btn-primary" style="padding:7px;">Share</button>
             </div>
           </div>
-          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Members (${members.length})</div>
-          <div class="flex-col" style="gap:6px;">${members.map(m => `<div class="flex items-center justify-between" style="padding:6px 8px; border-radius:10px; background:var(--bg-elevated);"><div class="flex items-center" style="gap:8px;">${avatarHTML(m,30,11)}<div><div style="font-size:13px; font-weight:600;">${esc(m.name)}</div><div style="font-size:10.5px; color:var(--text-muted);">${esc(formatExactLastSeen(m))}</div></div></div></div>`).join('')}</div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Members &amp; Permissions (${members.length})</div>
+          <div class="flex-col" style="gap:6px; max-height:240px; overflow-y:auto;">
+            ${members.map(m => {
+              const isO = m.uid === ownerUid;
+              const isA = !isO && getGroupAdmins(grp).includes(m.uid);
+              const badge = isO
+                ? `<span style="font-size:10px; font-weight:800; color:#f59e0b; background:rgba(245,158,11,0.16); padding:2px 7px; border-radius:99px;">👑 Owner</span>`
+                : (isA ? `<span style="font-size:10px; font-weight:800; color:var(--accent); background:var(--accent-soft); padding:2px 7px; border-radius:99px;">🛡️ Admin</span>` : '');
+              const actions = (meOwner && !isO)
+                ? `<div class="flex items-center" style="gap:4px;">
+                     <button type="button" onclick="toggleGroupMemberAdmin('${grp.id}','${m.uid}')" style="padding:4px 7px; border-radius:8px; background:var(--accent-soft); color:var(--accent); font-size:10.5px; font-weight:700;">${isA ? 'Demote' : 'Make Admin'}</button>
+                     <button type="button" onclick="removeGroupMember('${grp.id}','${m.uid}')" style="padding:4px 7px; border-radius:8px; background:var(--danger-soft); color:var(--danger); font-size:10.5px; font-weight:700;">Kick</button>
+                   </div>`
+                : (meAdmin && !isO && !isA ? `<button type="button" onclick="removeGroupMember('${grp.id}','${m.uid}')" style="padding:4px 7px; border-radius:8px; background:var(--danger-soft); color:var(--danger); font-size:10.5px; font-weight:700;">Remove</button>` : '');
+              return `
+                <div class="flex items-center justify-between" style="padding:7px 9px; border-radius:11px; background:var(--bg-elevated); gap:6px;">
+                  <div class="flex items-center" style="gap:8px; min-width:0;">
+                    ${avatarHTML(m,32,12)}
+                    <div style="min-width:0;">
+                      <div class="flex items-center" style="gap:5px; flex-wrap:wrap;">
+                        <span style="font-size:13px; font-weight:700;" class="truncate">${esc(m.name)}</span>
+                        ${badge}
+                      </div>
+                      <div style="font-size:10.5px; color:var(--text-muted);">${esc(formatExactLastSeen(m))}</div>
+                    </div>
+                  </div>
+                  ${actions}
+                </div>`;
+            }).join('')}
+          </div>
         `);
       } else {
         const peer = getChatPeer(chatId); if (!peer) return;
         openModal(`
           <div class="flex-col items-center" style="text-align:center; gap:8px;">
-            ${avatarHTML(peer, 78, 24)}
+            <div style="cursor:pointer;" onclick="${peer.photo ? `openLightbox('${peer.photo}')` : `showToast('No Photo','${esc(peer.name)} has not set a profile photo yet.')`}">${avatarHTML(peer, 88, 26)}</div>
             <h3 style="font-size:18px; font-weight:800;">${esc(peer.name)}</h3>
             <div style="font-size:12.5px; color:var(--typing); font-weight:600;">${esc(formatExactLastSeen(peer))}</div>
             <div style="font-size:12.5px; color:var(--accent);">@${esc(peer.username || 'user')}</div>
@@ -4804,20 +5525,34 @@
       try {
         callState.callType = type; callState.chatId = chatId; callState.isGroup = isGrp;
         callState.peerUid = peer ? peer.uid : null; callState.isCaller = true; callState.facingMode = 'user';
-        callState.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false });
+        callState.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' ? { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } : false });
 
         // Immediately log outgoing call in chat text bar so the other user sees it!
         logCallInChat(chatId, type, isGrp ? `Group ${type === 'video' ? 'Video' : 'Voice'} Call` : (type === 'video' ? 'Video Call' : 'Voice Call'), 'Started • Tap to join / call back');
 
         showActiveCallUI(isGrp ? { name: grp.name, photo: null } : peer, type, isGrp ? 'Group Call Active' : 'Calling...');
+        if (!isGrp) startCallRingtone('outgoing');
         if (type === 'video') { const lv = document.getElementById('local-video'); lv.srcObject = callState.localStream; lv.classList.remove('hidden'); }
 
         if (isGrp) {
+          const callRef = fbModDb.doc(fbModDb.collection(db, 'calls')); callState.callId = callRef.id;
+          const livePayload = {
+            callId: callRef.id, type, hostUid: state.currentUser.uid, hostName: state.currentUser.name,
+            participants: [state.currentUser.uid], startedAt: Date.now()
+          };
+          grp.activeLiveCall = livePayload;
+          await saveGroupDoc(grp);
+          await fbModDb.setDoc(callRef, { callerUid: state.currentUser.uid, callerName: state.currentUser.name, chatId, isGroup: true, groupName: grp.name, type, status: 'live', participants: [state.currentUser.uid], createdAt: Date.now() });
           renderGroupCallGrid(grp);
           startCallTimer();
-          const callRef = fbModDb.doc(fbModDb.collection(db, 'calls')); callState.callId = callRef.id;
-          await fbModDb.setDoc(callRef, { callerUid: state.currentUser.uid, callerName: state.currentUser.name, chatId, isGroup: true, groupName: grp.name, type, status: 'ringing', createdAt: Date.now() });
-          callState.callUnsub = fbModDb.onSnapshot(callRef, (snap) => { if (!snap.exists() || snap.data().status === 'ended') cleanupCall(false); });
+          callState.callUnsub = fbModDb.onSnapshot(callRef, (snap) => {
+            if (!snap.exists() || snap.data().status === 'ended') { cleanupCall(false); return; }
+            const freshGrp = getGroupById(chatId);
+            if (freshGrp) {
+              freshGrp.activeLiveCall = { ...(freshGrp.activeLiveCall || livePayload), participants: snap.data().participants || [state.currentUser.uid] };
+              renderGroupCallGrid(freshGrp);
+            }
+          });
           return;
         }
 
@@ -4834,17 +5569,154 @@
       } catch (_) { cleanupCall(false); showPermissionHelp(type === 'video' ? 'Camera & Microphone' : 'Microphone'); }
     }
 
+    // Synthesized Outgoing Ringback Tone & Incoming Telegram-Style Melodic Ringtone
+    let callToneTimer = null;
+    let callToneCtx = null;
+
+    function stopCallRingtone() {
+      clearInterval(callToneTimer);
+      callToneTimer = null;
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (_) {}
+      try { if (callToneCtx) { callToneCtx.close(); callToneCtx = null; } } catch (_) {}
+    }
+
+    function startCallRingtone(mode = 'outgoing') {
+      stopCallRingtone();
+      const playPulse = () => {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          callToneCtx = ctx;
+          const now = ctx.currentTime;
+          if (mode === 'outgoing') {
+            // Classic pleasant dual-tone ringback (440Hz + 480Hz for 1.1s)
+            [440, 480].forEach(freq => {
+              const osc = ctx.createOscillator(), g = ctx.createGain();
+              osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(0.055, now + 0.04);
+              g.gain.setValueAtTime(0.055, now + 1.0);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 1.12);
+              osc.connect(g); g.connect(ctx.destination);
+              osc.start(now); osc.stop(now + 1.15);
+            });
+          } else {
+            // Incoming melodic chime arpeggio + vibration
+            try { if (navigator.vibrate) navigator.vibrate([380, 200, 380]); } catch (_) {}
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const osc = ctx.createOscillator(), g = ctx.createGain();
+              osc.type = 'triangle';
+              const t0 = now + idx * 0.14;
+              osc.frequency.setValueAtTime(freq, t0);
+              g.gain.setValueAtTime(0.001, t0);
+              g.gain.linearRampToValueAtTime(0.11, t0 + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+              osc.connect(g); g.connect(ctx.destination);
+              osc.start(t0); osc.stop(t0 + 0.34);
+            });
+          }
+        } catch (_) {}
+      };
+      playPulse();
+      callToneTimer = setInterval(playPulse, mode === 'outgoing' ? 2800 : 1900);
+    }
+
+    function initSwipeAnswerCall() {
+      const knob = document.getElementById('swipe-answer-knob');
+      const track = document.getElementById('swipe-answer-track');
+      if (!knob || !track || knob.dataset.bound) return;
+      knob.dataset.bound = '1';
+      let sy = 0, dy = 0, dragging = false;
+      const maxLift = 92;
+
+      knob.addEventListener('pointerdown', (e) => {
+        dragging = true; sy = e.clientY; dy = 0;
+        knob.style.transition = 'none';
+        try { knob.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      knob.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dy = Math.max(-maxLift, Math.min(0, e.clientY - sy));
+        knob.style.transform = `translate(-50%, ${dy}px) scale(${1 + Math.abs(dy) / 500})`;
+      });
+      const finish = () => {
+        if (!dragging) return;
+        dragging = false;
+        knob.style.transition = 'transform 220ms cubic-bezier(.22,1,.36,1)';
+        if (dy <= -62 || Math.abs(dy) < 6) {
+          // Swiped up OR tapped -> Answer immediately!
+          knob.style.transform = 'translate(-50%, 0px)';
+          acceptIncomingCall();
+        } else {
+          knob.style.transform = 'translate(-50%, 0px)';
+        }
+      };
+      knob.addEventListener('pointerup', finish);
+      knob.addEventListener('pointercancel', finish);
+    }
+
     function renderGroupCallGrid(grp) {
       const grid = document.getElementById('group-call-grid');
-      const members = (grp?.memberUids || [state.currentUser.uid]).map(uid => getUserByUid(uid)).filter(Boolean).slice(0, 6);
-      grid.innerHTML = members.map(m => `
-        <div style="border-radius:18px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); padding:16px 8px; display:flex; flex-direction:column; align-items:center; gap:8px;">
+      const liveSet = new Set(grp?.activeLiveCall?.participants || [state.currentUser.uid]);
+      const memberIds = [...new Set([...liveSet, ...(grp?.memberUids || [state.currentUser.uid])])];
+      const members = memberIds.map(uid => getUserByUid(uid)).filter(Boolean).slice(0, 8);
+      grid.innerHTML = members.map(m => {
+        const isMe = m.uid === state.currentUser.uid;
+        const isLive = isMe || liveSet.has(m.uid);
+        return `
+        <div style="border-radius:18px; background:${isLive ? 'rgba(34,197,94,0.14)' : 'rgba(255,255,255,0.06)'}; border:1.5px solid ${isLive ? 'rgba(34,197,94,0.5)' : 'rgba(255,255,255,0.12)'}; padding:16px 8px; display:flex; flex-direction:column; align-items:center; gap:8px;">
           ${avatarHTML(m, 54, 18)}
           <div style="font-size:12.5px; font-weight:700; color:#fff;" class="truncate">${esc(m.name.split(' ')[0])}</div>
-          <div style="font-size:10px; color:${m.uid === state.currentUser.uid ? '#4fae4e' : '#7dd3fc'}; font-weight:700;">${m.uid === state.currentUser.uid ? '● Connected (You)' : '● Invited'}</div>
-        </div>`).join('');
+          <div style="font-size:10px; color:${isLive ? '#4ade80' : '#94a3b8'}; font-weight:800;">${isMe ? '● Live (You)' : (isLive ? '● Live Talking' : 'In Group')}</div>
+        </div>`;
+      }).join('');
       grid.classList.remove('hidden');
       document.getElementById('call-audio-ui').classList.add('hidden');
+    }
+
+    function openJoinGroupLiveModal() {
+      const grp = getGroupById(state.activeChatId);
+      if (!grp?.activeLiveCall) return;
+      const count = (grp.activeLiveCall.participants || []).length;
+      openModal(`
+        <h3 style="font-size:17px; font-weight:800; margin-bottom:6px;">Join Live Room</h3>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;"><b>${esc(grp.name)}</b> has an active live session (${count} live). Choose how you want to join:</p>
+        <div class="flex-col" style="gap:9px;">
+          <button type="button" onclick="closeModal(); joinGroupLiveRoom('${grp.id}','audio');" class="btn-primary" style="background:#10b981;">Join with Audio Only</button>
+          <button type="button" onclick="closeModal(); joinGroupLiveRoom('${grp.id}','video');" class="btn-primary">Join with 1080p Video</button>
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+        </div>
+      `);
+    }
+
+    async function joinGroupLiveRoom(grpId, mode = 'audio') {
+      const grp = getGroupById(grpId);
+      if (!grp?.activeLiveCall) return;
+      try {
+        callState.callType = mode; callState.chatId = grpId; callState.isGroup = true;
+        callState.callId = grp.activeLiveCall.callId; callState.facingMode = 'user';
+        callState.localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: mode === 'video' ? { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } : false
+        });
+        const parts = [...new Set([...(grp.activeLiveCall.participants || []), state.currentUser.uid])];
+        grp.activeLiveCall = { ...grp.activeLiveCall, participants: parts };
+        await saveGroupDoc(grp);
+        if (db && fbModDb && callState.callId) {
+          await fbModDb.setDoc(fbModDb.doc(db, 'calls', callState.callId), { participants: parts, status: 'live' }, { merge: true }).catch(() => {});
+          callState.callUnsub = fbModDb.onSnapshot(fbModDb.doc(db, 'calls', callState.callId), (snap) => {
+            if (!snap.exists() || snap.data().status === 'ended') { cleanupCall(false); return; }
+            const g = getGroupById(grpId);
+            if (g && g.activeLiveCall) { g.activeLiveCall.participants = snap.data().participants || parts; renderGroupCallGrid(g); }
+          });
+        }
+        showActiveCallUI({ name: grp.name, photo: null }, mode, 'Live Room Connected');
+        if (mode === 'video') { const lv = document.getElementById('local-video'); lv.srcObject = callState.localStream; lv.classList.remove('hidden'); }
+        renderGroupCallGrid(grp);
+        startCallTimer();
+      } catch (_) {
+        cleanupCall(false);
+        showPermissionHelp(mode === 'video' ? 'Camera & Microphone' : 'Microphone');
+      }
     }
 
     function showIncomingCallUI(d) {
@@ -4855,14 +5727,17 @@
       document.getElementById('call-incoming-controls').classList.remove('hidden'); document.getElementById('call-active-controls').classList.add('hidden');
       document.getElementById('call-peer-name').textContent = d.isGroup ? `${d.groupName || 'Group'} Call` : caller.name;
       document.getElementById('call-status-text').textContent = d.type === 'video' ? 'Incoming Video Call...' : 'Incoming Voice Call...';
-      document.getElementById('call-peer-avatar').innerHTML = caller.photo ? `<img src="${caller.photo}" />` : esc(getInitials(caller.name)); playNotificationTone();
+      document.getElementById('call-peer-avatar').innerHTML = caller.photo ? `<img src="${caller.photo}" />` : esc(getInitials(caller.name));
+      initSwipeAnswerCall();
+      startCallRingtone('incoming');
     }
 
     async function acceptIncomingCall() {
+      stopCallRingtone();
       const d = callState.incomingCallData; if (!d) return;
       try {
         callState.callType = d.type; callState.isGroup = Boolean(d.isGroup); callState.chatId = d.chatId;
-        callState.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: d.type === 'video' ? { facingMode: 'user' } : false });
+        callState.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: d.type === 'video' ? { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } : false });
         document.getElementById('call-incoming-controls').classList.add('hidden'); document.getElementById('call-active-controls').classList.remove('hidden');
         document.getElementById('btn-call-cam').classList.toggle('hidden', d.type !== 'video'); document.getElementById('btn-call-flip').classList.toggle('hidden', d.type !== 'video');
         if (d.type === 'video') { const lv = document.getElementById('local-video'); lv.srcObject = callState.localStream; lv.classList.remove('hidden'); }
@@ -4888,7 +5763,22 @@
     async function endActiveCall() {
       const dur = callState.seconds > 0 ? `${String(Math.floor(callState.seconds / 60)).padStart(2, '0')}:${String(callState.seconds % 60).padStart(2, '0')}` : 'Cancelled';
       if (callState.chatId) logCallInChat(callState.chatId, callState.callType, callState.callType === 'video' ? 'Video Call Ended' : 'Voice Call Ended', `Duration: ${dur}`);
-      if (callState.callId && db) await fbModDb.updateDoc(fbModDb.doc(db, 'calls', callState.callId), { status: 'ended' }).catch(() => {});
+      if (callState.isGroup && callState.chatId) {
+        const g = getGroupById(callState.chatId);
+        if (g && g.activeLiveCall) {
+          const rem = (g.activeLiveCall.participants || []).filter(u => u !== state.currentUser?.uid);
+          if (rem.length === 0 || g.activeLiveCall.hostUid === state.currentUser?.uid) {
+            g.activeLiveCall = null;
+            if (callState.callId && db) await fbModDb.updateDoc(fbModDb.doc(db, 'calls', callState.callId), { status: 'ended' }).catch(() => {});
+          } else {
+            g.activeLiveCall.participants = rem;
+            if (callState.callId && db) await fbModDb.updateDoc(fbModDb.doc(db, 'calls', callState.callId), { participants: rem }).catch(() => {});
+          }
+          await saveGroupDoc(g);
+        }
+      } else if (callState.callId && db) {
+        await fbModDb.updateDoc(fbModDb.doc(db, 'calls', callState.callId), { status: 'ended' }).catch(() => {});
+      }
       cleanupCall(false);
     }
 
@@ -4901,7 +5791,7 @@
       document.getElementById('call-peer-avatar').innerHTML = peer.photo ? `<img src="${peer.photo}" />` : esc(getInitials(peer.name));
     }
 
-    function startCallTimer() { clearInterval(callState.timerInterval); callState.seconds = 0; callState.timerInterval = setInterval(() => { callState.seconds++; document.getElementById('call-status-text').textContent = `${String(Math.floor(callState.seconds / 60)).padStart(2, '0')}:${String(callState.seconds % 60).padStart(2, '0')}`; }, 1000); }
+    function startCallTimer() { stopCallRingtone(); clearInterval(callState.timerInterval); callState.seconds = 0; callState.timerInterval = setInterval(() => { callState.seconds++; document.getElementById('call-status-text').textContent = `${String(Math.floor(callState.seconds / 60)).padStart(2, '0')}:${String(callState.seconds % 60).padStart(2, '0')}`; }, 1000); }
     function toggleCallSpeaker() { callState.speakerOn = !callState.speakerOn; document.getElementById('remote-video').volume = callState.speakerOn ? 1.0 : 0.35; document.querySelector('#btn-call-speaker .c-btn').classList.toggle('active', callState.speakerOn); showToast(callState.speakerOn ? 'Loudspeaker ON' : 'Earpiece'); }
     function toggleCallMute() { callState.muted = !callState.muted; callState.localStream?.getAudioTracks().forEach(t => t.enabled = !callState.muted); document.querySelector('#btn-call-mute .c-btn').classList.toggle('danger', callState.muted); }
     function toggleCallVideo() { callState.videoOff = !callState.videoOff; callState.localStream?.getVideoTracks().forEach(t => t.enabled = !callState.videoOff); document.querySelector('#btn-call-cam .c-btn').classList.toggle('danger', callState.videoOff); }
@@ -4914,7 +5804,6 @@
       ];
       const next = modes[(modes.findIndex(m => m.id === callState.quality) + 1) % modes.length];
       callState.quality = next.id;
-      document.getElementById('call-quality-label').textContent = next.label;
       const vt = callState.localStream?.getVideoTracks()?.[0];
       if (vt && vt.applyConstraints) vt.applyConstraints({ width: { ideal: next.w }, height: { ideal: next.h } }).catch(() => {});
       showToast('Video Quality', next.label);
@@ -4941,21 +5830,52 @@
       const lv = document.getElementById('local-video');
       lv.classList.add('cam-flipping');
       setTimeout(() => lv.classList.remove('cam-flipping'), 440);
-      callState.facingMode = callState.facingMode === 'user' ? 'environment' : 'user';
+      const nextMode = callState.facingMode === 'user' ? 'environment' : 'user';
       try {
-        const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: callState.facingMode }, audio: false }), nt = ns.getVideoTracks()[0];
-        if (callState.pc) { const sender = callState.pc.getSenders().find(s => s.track?.kind === 'video'); if (sender) await sender.replaceTrack(nt); }
-        callState.localStream?.getVideoTracks().forEach(t => t.stop());
+        // CRITICAL FOR ANDROID WEBVIEW: stop & release current camera track BEFORE requesting the opposite camera!
         if (callState.localStream) {
-          const oldT = callState.localStream.getVideoTracks()[0]; if (oldT) callState.localStream.removeTrack(oldT);
-          callState.localStream.addTrack(nt);
-          lv.srcObject = callState.localStream;
+          callState.localStream.getVideoTracks().forEach(t => {
+            try { t.stop(); } catch (_) {}
+            try { callState.localStream.removeTrack(t); } catch (_) {}
+          });
         }
-        showToast(callState.facingMode === 'user' ? 'Front Camera' : 'Back Camera');
-      } catch (_) {}
+        let ns = null;
+        try {
+          ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: nextMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        } catch (_) {
+          try {
+            const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+            const targetDev = nextMode === 'environment'
+              ? (devs.find(d => /back|rear|environment/i.test(d.label)) || devs[devs.length - 1])
+              : (devs.find(d => /front|user|selfie/i.test(d.label)) || devs[0]);
+            if (targetDev?.deviceId) {
+              ns = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: targetDev.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+            }
+          } catch (__) {}
+          if (!ns) {
+            ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: nextMode } }, audio: false });
+          }
+        }
+        const nt = ns.getVideoTracks()[0];
+        if (!nt) throw new Error('No camera track');
+        callState.facingMode = nextMode;
+        if (callState.pc) {
+          const sender = callState.pc.getSenders().find(s => s.track?.kind === 'video' || !s.track);
+          if (sender) await sender.replaceTrack(nt).catch(() => {});
+        }
+        if (!callState.localStream) callState.localStream = new MediaStream();
+        callState.localStream.addTrack(nt);
+        lv.srcObject = null;
+        lv.srcObject = callState.localStream;
+        lv.style.transform = nextMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
+        showToast(nextMode === 'user' ? 'Front Camera' : 'Back Camera');
+      } catch (_) {
+        showToast('Camera Switch Failed', 'Ensure camera permission is enabled.');
+      }
     }
 
     function cleanupCall() {
+      stopCallRingtone();
       clearInterval(callState.timerInterval); if (callState.callUnsub) callState.callUnsub(); if (callState.iceUnsub) callState.iceUnsub();
       callState.pc?.close(); callState.localStream?.getTracks().forEach(t => t.stop());
       Object.assign(callState, { pc: null, localStream: null, remoteStream: null, callId: null, chatId: null, isGroup: false, incomingCallData: null, muted: false, videoOff: false, speakerOn: true, seconds: 0 });
@@ -5890,14 +6810,14 @@
 
     Object.assign(window, {
       state, saveUserPrefs, renderPrivacyScreen, showToast, saveOfflineCache, clearLocalCacheNow,
-      toggleProfileHeroExpand, setProfileHeroExpanded, setDormHubTab, togglePomodoro, resetPomodoro, updateCourseGrade, deleteCourse, openAddCourseModal, openAddExamModal, deleteExam, openAddScheduleModal, deleteSchedule, nextIntroSlide, cycleWelcomeAccent, deleteCurrentProfileMedia, swipeRowStart, swipeRowMove, swipeRowEnd, toggleBlockUser, openGeminiKeyModal, saveGeminiKey, renderAiChat, shareAiToDorm, safeLSRem, startAlarmCameraMission, captureAlarmLivePhoto, togglePendingViewOnce, handleBubbleTap, openViewOncePhoto, snoozeAlarm5Min, syncOfflineNow, exportOfflineBackup, restoreOfflineBackup, openBarSms, dialOfflinePhone, sendOfflineSms, openEmailJsConfigModal, saveEmailJsCfg, cycleChatSelfDestruct, enterOfflineWorkspace, openCreateAlarmModal, previewSelectedAlarmVoice, toggleAlarmEnabled, deleteAlarmById, testAlarmById,
+      handleProfileImgTap, toggleProfileHeroExpand, setProfileHeroExpanded, setDormHubTab, togglePomodoro, resetPomodoro, updateCourseGrade, deleteCourse, openAddCourseModal, openAddExamModal, deleteExam, openAddScheduleModal, deleteSchedule, nextIntroSlide, cycleWelcomeAccent, deleteCurrentProfileMedia, swipeRowStart, swipeRowMove, swipeRowEnd, toggleBlockUser, openGeminiKeyModal, saveGeminiKey, renderAiChat, shareAiToDorm, safeLSRem, startAlarmCameraMission, captureAlarmLivePhoto, togglePendingViewOnce, handleBubbleTap, openViewOncePhoto, snoozeAlarm5Min, syncOfflineNow, exportOfflineBackup, restoreOfflineBackup, openBarSms, dialOfflinePhone, sendOfflineSms, openEmailJsConfigModal, saveEmailJsCfg, cycleChatSelfDestruct, enterOfflineWorkspace, openCreateAlarmModal, previewSelectedAlarmVoice, toggleAlarmEnabled, deleteAlarmById, testAlarmById,
       DEFAULT_GROUP_ID, goBack, checkPasscodeUnlock, navigateTo, openAuth, setAuthTab, sendPhoneOtp, verifyPhoneOtp,
-      handleForgotPassword, verifyEmailOtpCode, resendEmailOtp, signOutToAuth,
+      handleForgotPassword, verifyViaFirebaseGmail, verifyEmailOtpCode, resendEmailOtp, signOutToAuth,
       pickSetupColor, setBottomTab, setFolder, setProfilePostsTab, openAddProfileMediaModal, openMainMenuSheet,
       toggleStoryTray, openUserStories, openSingleStory, openCreateStoryModal, toggleLikeCurrentStory, openStoryViewersSheet, deleteCurrentStory, deleteMyStoryFromProfile, nextStory, closeStoryViewer, downloadCurrentStory,
       startRowPress, cancelRowPress, handleRowClick, clearSelection, bulkAction, confirmBulkDelete,
       openFabSheet, openCreateGroupModal, openJoinModal, joinGroupByCode, shareInvite,
-      openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet,
+      openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet, openCountryPickerModal, selectTgCountry, tgPhoneKey, openTgPhoneConfirm, closeTgPhoneConfirm, confirmTgPhoneNumber, submitTgLoginEmail, signInWithGoogleFlow, showTgPhoneStep, tgOtpKey, openAddGroupMembersModal, addMemberToGroup, toggleGroupMemberAdmin, removeGroupMember, toggleGroupAdminsOnly, openJoinGroupLiveModal, joinGroupLiveRoom,
       openMessageActions, openDeleteMessageDialog, initiateUndoableMessageDelete, undoPendingDelete,
       openAttachmentSheet, openCreatePollModal, openShareDormLocationModal, sendQuickText, votePoll,
       toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, toggleInChatSearch,
