@@ -1076,6 +1076,35 @@
       display:flex; align-items:center; gap:4px; opacity:0.92;
     }
 
+
+    /* Standout Features: Privacy Shield Blur, Live Voice Wave, Sketchpad */
+    .privacy-shield-on #chats-list .chat-row,
+    .privacy-shield-on #chat-messages-list .msg-bubble {
+      filter: blur(7px); transition: filter 200ms ease;
+    }
+    .privacy-shield-on #chats-list .chat-row:active,
+    .privacy-shield-on #chat-messages-list .msg-bubble:active { filter: blur(0); }
+
+    .voice-live-bar {
+      padding:8px 14px; border-radius:20px; background:rgba(239,68,68,0.18);
+      border:1px solid rgba(239,68,68,0.45); backdrop-filter:blur(12px);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .voice-bars-live { display:flex; align-items:center; gap:3px; height:18px; }
+    .voice-bars-live span {
+      width:3px; border-radius:99px; background:#ef4444; height:100%;
+      animation:waveBounce 0.55s ease-in-out infinite;
+    }
+    .voice-bars-live span:nth-child(2) { animation-delay:0.1s; }
+    .voice-bars-live span:nth-child(3) { animation-delay:0.2s; }
+    .voice-bars-live span:nth-child(4) { animation-delay:0.3s; }
+    .voice-bars-live span:nth-child(5) { animation-delay:0.15s; }
+
+    .sketch-canvas-box {
+      width:100%; height:260px; border-radius:16px; background:#0b1220;
+      border:1.5px solid var(--border-strong); touch-action:none; display:block;
+    }
+
   </style>
 </head>
 <body>
@@ -1717,10 +1746,7 @@
             <div class="flex-1" style="font-size:14.5px; font-weight:600;">Personal channel</div>
             <span style="color:var(--accent); font-size:13px; font-weight:700;">Add</span>
           </button>
-          <button type="button" onclick="openAddAccountModal()" class="settings-row" style="color:var(--accent);">
-            <div class="s-icon" style="background:var(--accent-soft); color:var(--accent);">+</div>
-            <div style="font-size:14.5px; font-weight:700;">Add Account</div>
-          </button>
+
         </div>
       </div>
     </section>
@@ -1951,6 +1977,17 @@
           <div class="flex items-center" style="gap:8px;">
             <button id="btn-view-once-toggle" type="button" onclick="togglePendingViewOnce()" style="padding:4px 9px; border-radius:99px; background:var(--bg-elevated); font-size:11px; font-weight:800; color:var(--text-muted);">1️⃣ Once</button>
             <button type="button" onclick="clearPendingAttachment()" style="font-size:12px; font-weight:700; color:var(--danger);">Remove</button>
+          </div>
+        </div>
+        <div id="voice-rec-live-bar" class="hidden voice-live-bar">
+          <div class="flex items-center" style="gap:9px;">
+            <span style="width:9px; height:9px; border-radius:50%; background:#ef4444;"></span>
+            <div class="voice-bars-live"><span></span><span></span><span></span><span></span><span></span></div>
+            <span id="voice-rec-timer" style="font-size:12.5px; font-weight:800; color:#fca5a5;">00:00</span>
+          </div>
+          <div class="flex items-center" style="gap:8px;">
+            <button type="button" onclick="cancelVoiceRecording()" style="font-size:12px; font-weight:700; color:var(--text-muted);">Cancel</button>
+            <button type="button" onclick="toggleVoiceRecording()" style="padding:5px 12px; border-radius:99px; background:#ef4444; color:#fff; font-size:11.5px; font-weight:800;">Send</button>
           </div>
         </div>
         <div id="channel-readonly-bar" class="hidden" style="padding:11px; border-radius:22px; background:var(--bg-pill); border:1px solid var(--border-strong); text-align:center; font-size:12px; color:var(--text-muted); font-weight:600;">
@@ -2336,10 +2373,10 @@
     const getSavedAccounts = () => { try { return JSON.parse(safeLSGet(ACCOUNTS_KEY) || '[]'); } catch { return []; } };
     function rememberAccount(userObj) {
       if (!userObj || !userObj.uid) return;
-      const list = getSavedAccounts().filter(a => a.uid !== userObj.uid);
-      list.unshift({
+      // Strictly 1 single Gmail account per app installation
+      safeLSSet(ACCOUNTS_KEY, JSON.stringify([{
         uid: userObj.uid,
-        id: userObj.phone || userObj.username || userObj.email || userObj.uid,
+        id: userObj.email || userObj.uid,
         name: userObj.name || 'User',
         username: userObj.username || '',
         phone: userObj.phone || '',
@@ -2347,8 +2384,7 @@
         color: userObj.color || '#3390ec',
         photo: userObj.photo || null,
         userSnapshot: { ...userObj }
-      });
-      safeLSSet(ACCOUNTS_KEY, JSON.stringify(list.slice(0, 6)));
+      }]));
     }
 
     loadOfflineCache();
@@ -2627,15 +2663,16 @@
 
         authPkg.onAuthStateChanged(auth, async (fbUser) => {
           if (!fbUser) {
-            if (state.currentUser) {
-              // Restore real Firebase session & live cloud sync for OTP-verified users!
-              if (state.currentUser.email) await ensureFirebaseSessionForEmail(state.currentUser.email);
-              await startCloudListeners(auth.currentUser || state.currentUser);
+            if (state.currentUser && state.currentUser.email) {
+              // Sign into real Firebase session -> this will trigger onAuthStateChanged with fbUser!
+              const u = await ensureFirebaseSessionForEmail(state.currentUser.email);
+              if (u) return;
+              // Fallback if offline/blocked
+              await startCloudListeners(state.currentUser);
               startPresenceHeartbeat();
-              flushOfflineQueue();
               return;
             }
-            navigateTo('welcome', false);
+            if (!state.currentUser) navigateTo('welcome', false);
             return;
           }
           await handleVerifiedUser(fbUser);
@@ -2701,7 +2738,12 @@
         }
         saveOfflineCache();
         if (state.screen === 'chat') updateChatHeaderStatus();
-        else scheduleRefreshViews();
+        else refreshActiveViewsNow();
+      }, (err) => {
+        lastCloudError = err?.code || err?.message || 'sync-error';
+        if (err?.code === 'permission-denied') {
+          showToast('Firebase Rules Locked', 'Publish Firestore Rules in Firebase Console.');
+        }
       }));
 
       cloud.unsubs.push(onSnapshot(collection(db, 'groups'), (snap) => {
@@ -2784,21 +2826,44 @@
       if (cloud.presenceTimer) { clearInterval(cloud.presenceTimer); cloud.presenceTimer = null; }
     }
 
+    function sovEmailHash(em) {
+      let h = 2166136261;
+      const s = String(em || '').trim().toLowerCase();
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16).padStart(8, '0');
+    }
+
     async function ensureFirebaseSessionForEmail(email) {
       if (!email || !navigator.onLine) return auth?.currentUser || null;
       await initFirebaseIfOnline();
       if (!auth || !fbModAuth) return null;
-      if (auth.currentUser && (auth.currentUser.email || '').toLowerCase() === email.toLowerCase()) return auth.currentUser;
-      const derivedPw = 'Sov6!' + btoa(email.toLowerCase()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 14) + '#209';
+      const cleanEm = email.trim().toLowerCase();
+      const syncEmail = `sov_${sovEmailHash(cleanEm)}@sov6.app`;
+      const derivedPw = 'Sov6!' + sovEmailHash(cleanEm + ':209') + '#Auth';
+      if (auth.currentUser && (auth.currentUser.email === cleanEm || auth.currentUser.email === syncEmail)) {
+        return auth.currentUser;
+      }
+      // 1. Try signing in / creating with the deterministic sync identity (NEVER collides with old manual passwords!)
       try {
-        const res = await fbModAuth.signInWithEmailAndPassword(auth, email, derivedPw);
+        const res = await fbModAuth.signInWithEmailAndPassword(auth, syncEmail, derivedPw);
         return res.user;
-      } catch (e1) {
+      } catch (_) {
         try {
-          const res = await fbModAuth.createUserWithEmailAndPassword(auth, email, derivedPw);
+          const res = await fbModAuth.createUserWithEmailAndPassword(auth, syncEmail, derivedPw);
           return res.user;
-        } catch (e2) {
-          return auth.currentUser || null;
+        } catch (__) {
+          // 2. Fallback to direct email
+          try {
+            const res = await fbModAuth.signInWithEmailAndPassword(auth, cleanEm, derivedPw);
+            return res.user;
+          } catch (___) {
+            try {
+              const res = await fbModAuth.createUserWithEmailAndPassword(auth, cleanEm, derivedPw);
+              return res.user;
+            } catch (____) {
+              return auth.currentUser || null;
+            }
+          }
         }
       }
     }
@@ -3210,6 +3275,11 @@
       const email = (document.getElementById('tg-login-email')?.value || '').trim().toLowerCase();
       if (!email || !email.includes('@')) {
         if (err) { err.textContent = 'Please enter a valid email address.'; err.classList.remove('hidden'); }
+        return;
+      }
+      const lockedAcc = getSavedAccounts()[0];
+      if (lockedAcc?.email && lockedAcc.email.toLowerCase() !== email) {
+        if (err) { err.textContent = `This app is locked to one Gmail account (${lockedAcc.email}). Multiple accounts are disabled.`; err.classList.remove('hidden'); }
         return;
       }
       const btn = document.getElementById('tg-email-next-btn');
@@ -3641,6 +3711,7 @@
     }
     async function signOutToAuth() { state.awaitingEmailOtp = false; stopCloudListeners(); if (auth) await fbModAuth.signOut(auth).catch(() => {}); state.currentUser = null; saveOfflineCache(); openAuth('signin'); }
 
+    let lastCloudError = '';
     async function handleVerifiedUser(fbUser) {
       if (state.awaitingEmailOtp || state.screen === 'verify') return; // Strict OTP gate: block until 6-digit OTP entered!
       await startCloudListeners(fbUser);
@@ -3648,15 +3719,28 @@
         const snap = await fbModDb.getDoc(fbModDb.doc(db, 'users', fbUser.uid));
         if (snap.exists()) {
           const data = snap.data();
-          state.currentUser = { uid: fbUser.uid, ...data, online: true, onlineSince: Date.now(), lastSeen: Date.now() };
+          state.currentUser = { ...(state.currentUser || {}), ...data, uid: fbUser.uid, online: true, onlineSince: Date.now(), lastSeen: Date.now() };
           rememberAccount(state.currentUser);
+          await saveUserDoc(state.currentUser);
           await ensureJoinedDefaultGroup(fbUser.uid);
           saveOfflineCache(); startPresenceHeartbeat();
           if (!['main', 'chat', 'account', 'privacy', 'folders', 'dormhub'].includes(state.screen)) navigateTo('main', false);
-          else refreshActiveViews();
+          else refreshActiveViewsNow();
           return;
         }
-      } catch (_) {}
+      } catch (e) { lastCloudError = e?.code || e?.message || ''; }
+
+      // If user already verified via 6-digit OTP, publish their profile to Firestore immediately so all devices see them!
+      if (state.currentUser) {
+        state.currentUser = { ...state.currentUser, uid: fbUser.uid, online: true, onlineSince: Date.now(), lastSeen: Date.now() };
+        rememberAccount(state.currentUser);
+        await saveUserDoc(state.currentUser);
+        await ensureJoinedDefaultGroup(fbUser.uid);
+        saveOfflineCache(); startPresenceHeartbeat();
+        if (!['main', 'chat', 'account', 'privacy', 'folders', 'dormhub'].includes(state.screen)) navigateTo('main', false);
+        else refreshActiveViewsNow();
+        return;
+      }
       if (fbUser.phoneNumber) document.getElementById('setup-phone').value = fbUser.phoneNumber;
       navigateTo('setup');
     }
@@ -4104,6 +4188,7 @@
           <button type="button" onclick="closeModal(); openCreateGroupModal('group');" class="btn-secondary" style="text-align:left;">👥 New Group</button>
           <button type="button" onclick="closeModal(); openCreateGroupModal('channel');" class="btn-secondary" style="text-align:left;">📢 New Channel</button>
           <button type="button" onclick="closeModal(); openJoinModal();" class="btn-secondary" style="text-align:left;">🔗 Join via Invite Link</button>
+          <button type="button" onclick="closeModal(); togglePrivacyShield();" class="btn-secondary" style="text-align:left; color:var(--accent);">🛡️ Privacy Blur Shield (Hide Chats)</button>
           <button type="button" onclick="closeModal(); openSavedMessages();" class="btn-secondary" style="text-align:left;">🔖 Saved Messages</button>
         </div>
       `);
@@ -4343,20 +4428,16 @@
        11. SETTINGS, INSTANT PASSWORD-FREE ACCOUNT SWITCH, PRIVACY, FOLDERS, DORM HUB
        ========================================================================= */
     function renderSettingsView() {
-      const me = state.currentUser, saved = getSavedAccounts();
-      document.getElementById('settings-accounts-card').innerHTML = saved.map(a => `
-        <button type="button" onclick="switchAccountInstant('${esc(a.uid)}')" class="settings-row">
-          <div class="avatar" style="width:36px; height:36px; font-size:13px; background:${a.color || '#3390ec'};">${a.photo ? `<img src="${a.photo}" />` : esc(getInitials(a.name))}</div>
+      const me = state.currentUser;
+      document.getElementById('settings-accounts-card').innerHTML = `
+        <div class="settings-row">
+          <div class="avatar" style="width:40px; height:40px; font-size:14px; background:${me.color || '#3390ec'};">${me.photo ? `<img src="${me.photo}" />` : esc(getInitials(me.name))}</div>
           <div class="flex-1">
-            <div style="font-size:14.5px; font-weight:700;" class="truncate">${esc(a.name)}</div>
-            <div style="font-size:11.5px; color:var(--text-muted);" class="truncate">${a.phone ? esc(a.phone) : '@' + esc(a.username || 'user')}</div>
+            <div style="font-size:15px; font-weight:700;" class="truncate">${esc(me.name)}</div>
+            <div style="font-size:11.5px; color:var(--text-muted);" class="truncate">${me.phone ? esc(me.phone) : '@' + esc(me.username || 'user')}</div>
           </div>
-          ${a.uid === me.uid ? '<span style="color:var(--online); font-weight:800;">✓ Active</span>' : '<span style="color:var(--accent); font-size:12px; font-weight:700;">Switch</span>'}
-        </button>`).join('') + `
-        <button type="button" onclick="openAddAccountModal()" class="settings-row" style="color:var(--accent);">
-          <div class="s-icon" style="background:var(--accent-soft); color:var(--accent); font-weight:800;">+</div>
-          <div style="font-size:14.5px; font-weight:700;">Add Account (Instant Switch)</div>
-        </button>`;
+          <span style="color:var(--online); font-size:12px; font-weight:800;">● Active</span>
+        </div>`;
       document.getElementById('sw-power').classList.toggle('on', Boolean(state.prefs.powerSaving));
       document.getElementById('settings-lang-val').textContent = (I18N[state.prefs.lang] || I18N.en).label;
     }
@@ -5118,9 +5199,9 @@
             <div class="attach-circle" style="background:#10b981;">📍</div>
             <span style="font-size:12px; font-weight:700;">Location</span>
           </button>
-          <button type="button" onclick="closeModal(); document.getElementById('chat-doc-input').click();" class="attach-tile">
-            <div class="attach-circle" style="background:#06b6d4;">🎵</div>
-            <span style="font-size:12px; font-weight:700;">Music</span>
+          <button type="button" onclick="closeModal(); openSketchPadModal();" class="attach-tile">
+            <div class="attach-circle" style="background:#06b6d4;">🎨</div>
+            <span style="font-size:12px; font-weight:700;">Draw / Sketch</span>
           </button>
         </div>
       `);
@@ -5657,21 +5738,128 @@
     chatInputEl.addEventListener('input', () => { updateComposerButtons(); sendTypingStatus(true); clearTimeout(cloud.typingTimer); cloud.typingTimer = setTimeout(() => sendTypingStatus(false), 3000); });
     chatInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('chat-composer').dispatchEvent(new Event('submit')); } });
 
+    let voiceRecTimer = null, voiceRecSecs = 0, voiceRecCancelled = false;
+
+    function cancelVoiceRecording() {
+      voiceRecCancelled = true;
+      if (isRecordingVoice && mediaRecorder) {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      isRecordingVoice = false;
+      clearInterval(voiceRecTimer);
+      document.getElementById('voice-rec-live-bar')?.classList.add('hidden');
+      const btn = document.getElementById('btn-voice-rec');
+      if (btn) btn.style.background = 'var(--accent)';
+      showToast('Recording Cancelled');
+    }
+
     async function toggleVoiceRecording() {
       const btn = document.getElementById('btn-voice-rec');
+      const liveBar = document.getElementById('voice-rec-live-bar');
+      const timerEl = document.getElementById('voice-rec-timer');
       if (!isRecordingVoice) {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          audioChunks = []; mediaRecorder = new MediaRecorder(stream);
+          audioChunks = []; voiceRecCancelled = false; voiceRecSecs = 0;
+          mediaRecorder = new MediaRecorder(stream);
           mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
           mediaRecorder.onstop = () => {
             stream.getTracks().forEach(t => t.stop());
-            const r = new FileReader(); r.onloadend = async () => { await saveMessageDoc({ id: 'm_' + Date.now(), chatId: state.activeChatId, senderUid: state.currentUser.uid, senderName: state.currentUser.name, text: '', audio: r.result, seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now() }); renderChatRoom(); scrollChatBottom(true); };
+            clearInterval(voiceRecTimer);
+            liveBar?.classList.add('hidden');
+            if (voiceRecCancelled) return;
+            const r = new FileReader();
+            r.onloadend = async () => {
+              await saveMessageDoc({ id: 'm_' + Date.now(), chatId: state.activeChatId, senderUid: state.currentUser.uid, senderName: state.currentUser.name, text: '', audio: r.result, seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now() });
+              renderChatRoom(); scrollChatBottom(true);
+            };
             r.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
           };
-          mediaRecorder.start(); isRecordingVoice = true; btn.style.background = '#ef4444'; showToast('Recording...', 'Tap mic again to send.');
+          mediaRecorder.start(); isRecordingVoice = true; btn.style.background = '#ef4444';
+          if (timerEl) timerEl.textContent = '00:00';
+          liveBar?.classList.remove('hidden');
+          voiceRecTimer = setInterval(() => {
+            voiceRecSecs++;
+            if (timerEl) timerEl.textContent = `${String(Math.floor(voiceRecSecs / 60)).padStart(2, '0')}:${String(voiceRecSecs % 60).padStart(2, '0')}`;
+          }, 1000);
         } catch (_) { showPermissionHelp('Microphone'); }
-      } else { mediaRecorder?.stop(); isRecordingVoice = false; btn.style.background = 'var(--accent)'; }
+      } else {
+        mediaRecorder?.stop(); isRecordingVoice = false; btn.style.background = 'var(--accent)';
+      }
+    }
+
+    function togglePrivacyShield() {
+      const app = document.getElementById('app');
+      const on = app.classList.toggle('privacy-shield-on');
+      showToast(on ? 'Privacy Shield ON 🛡️' : 'Privacy Shield OFF', on ? 'Chats blurred for shoulder-surfing privacy.' : 'Normal view restored.');
+    }
+
+    function openSketchPadModal() {
+      openModal(`
+        <div class="flex items-center justify-between" style="margin-bottom:8px;">
+          <h3 style="font-size:16px; font-weight:800;">🎨 Draw &amp; Send Sketch</h3>
+          <button type="button" onclick="closeModal()" style="font-size:12px; color:var(--text-muted); font-weight:700;">Close</button>
+        </div>
+        <canvas id="tg-sketch-canvas" width="340" height="260" class="sketch-canvas-box"></canvas>
+        <div class="flex items-center justify-between" style="margin:10px 0;">
+          <div class="flex items-center" style="gap:7px;">
+            ${['#38bdf8', '#22c55e', '#f59e0b', '#ef4444', '#ffffff'].map((c, i) =>
+              `<button type="button" onclick="setSketchColor('${c}', this)" class="sketch-clr-btn" style="width:26px; height:26px; border-radius:50%; background:${c}; border:${i === 0 ? '2.5px solid #fff' : '1.5px solid rgba(255,255,255,0.25)'};"></button>`
+            ).join('')}
+          </div>
+          <button type="button" onclick="clearSketchCanvas()" style="font-size:12px; font-weight:700; color:var(--danger); padding:5px 10px; border-radius:9px; background:var(--danger-soft);">Clear</button>
+        </div>
+        <button type="button" onclick="sendSketchToChat()" class="btn-primary">Send Drawing to Chat</button>
+      `);
+      setTimeout(initSketchCanvas, 40);
+    }
+
+    let sketchColor = '#38bdf8', sketchDrawing = false;
+    function setSketchColor(c, btn) {
+      sketchColor = c;
+      document.querySelectorAll('.sketch-clr-btn').forEach(b => b.style.border = '1.5px solid rgba(255,255,255,0.25)');
+      if (btn) btn.style.border = '2.5px solid #fff';
+    }
+    function clearSketchCanvas() {
+      const cv = document.getElementById('tg-sketch-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+    function initSketchCanvas() {
+      const cv = document.getElementById('tg-sketch-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 4;
+      const pt = (e) => {
+        const r = cv.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+      };
+      cv.onpointerdown = (e) => {
+        sketchDrawing = true;
+        const p = pt(e);
+        ctx.strokeStyle = sketchColor; ctx.beginPath(); ctx.moveTo(p.x, p.y);
+        try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      };
+      cv.onpointermove = (e) => {
+        if (!sketchDrawing) return;
+        const p = pt(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+      };
+      cv.onpointerup = cv.onpointercancel = () => { sketchDrawing = false; };
+    }
+    async function sendSketchToChat() {
+      const cv = document.getElementById('tg-sketch-canvas');
+      if (!cv || !state.activeChatId || !state.currentUser) return;
+      const dataUrl = cv.toDataURL('image/jpeg', 0.8);
+      closeModal();
+      await saveMessageDoc({
+        id: 'm_sk_' + Date.now(), chatId: state.activeChatId,
+        senderUid: state.currentUser.uid, senderName: state.currentUser.name,
+        text: '', image: dataUrl, seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now()
+      });
+      renderChatRoom(); scrollChatBottom(true);
+      showToast('Sketch Sent 🎨');
     }
 
     async function handleImagePicked(e) {
@@ -6336,11 +6524,16 @@
 
     // Devices Modal — NO "Remove Device" button!
     function openDevicesModal() {
+      const authed = Boolean(auth?.currentUser);
+      const totalUsers = (state.users || []).length;
+      const onlineUsers = (state.users || []).filter(u => isUserOnline(u)).length;
       openModal(`
-        <h3 style="font-size:16px; font-weight:800; margin-bottom:10px;">Active Device</h3>
-        <div style="padding:12px; border-radius:12px; background:var(--bg-elevated); font-size:12.5px; margin-bottom:14px;">
+        <h3 style="font-size:16px; font-weight:800; margin-bottom:10px;">Cloud Sync &amp; Active Device</h3>
+        <div style="padding:12px; border-radius:12px; background:var(--bg-elevated); font-size:12.5px; margin-bottom:14px; line-height:1.6;">
           <b>This Device</b><br/>
-          <span style="color:var(--online);">● Active Now • ${navigator.onLine ? 'Online Cloud Sync' : 'Offline Mode'}</span>
+          <span style="color:${authed ? 'var(--online)' : 'var(--warning)'};">● Firebase Auth: ${authed ? 'Connected ✓' : 'Connecting...'}</span><br/>
+          <span style="color:var(--accent);">● Synced Members: ${totalUsers} (${onlineUsers} online)</span>
+          ${lastCloudError ? `<br/><span style="color:var(--danger); font-weight:700;">⚠️ Error: ${esc(lastCloudError)}</span>` : ''}
         </div>
         <button type="button" onclick="closeModal()" class="btn-primary">Close</button>
       `);
@@ -7089,7 +7282,7 @@
       openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet, openCountryPickerModal, selectTgCountry, tgPhoneKey, openTgPhoneConfirm, closeTgPhoneConfirm, confirmTgPhoneNumber, submitTgLoginEmail, signInWithGoogleFlow, showTgPhoneStep, tgOtpKey, openAddGroupMembersModal, addMemberToGroup, toggleGroupMemberAdmin, removeGroupMember, toggleGroupAdminsOnly, openJoinGroupLiveModal, joinGroupLiveRoom, cycleVoiceSpeed, openForwardMessageModal, executeForwardMessage, openScheduleOrSilentModal, sendSilentOrScheduled, openProfileQrModal,
       openMessageActions, openDeleteMessageDialog, initiateUndoableMessageDelete, undoPendingDelete,
       openAttachmentSheet, openCreatePollModal, openShareDormLocationModal, sendQuickText, votePoll,
-      toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, toggleInChatSearch,
+      toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, cancelVoiceRecording, togglePrivacyShield, openSketchPadModal, setSketchColor, clearSketchCanvas, sendSketchToChat, toggleInChatSearch,
       startCall, acceptIncomingCall, declineIncomingCall, endActiveCall, toggleCallMute, toggleCallVideo, toggleCallSpeaker, flipCallCamera, cycleCallQuality, sendCallReaction, swapCallScreens,
       saveAccountScreen, configurePasscodeLock, savePasscodePin, configureTwoStep, saveTwoStep, cycleAutoDelete, openBlockedUsersModal, unblockUser,
       openCreateFolderModal, deleteCustomFolder, toggleFolderTags, openLanguageModal, setLanguage,
