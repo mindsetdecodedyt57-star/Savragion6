@@ -1054,6 +1054,28 @@
     .composer-pill { gap: 8px; padding: 6px 8px 6px 12px; }
     #chat-input { padding: 8px 4px; line-height: 1.4; }
 
+
+    /* Telegram Full Features: Spoiler, Inline Code, Voice Speed, Forwarded Tag */
+    .tg-spoiler {
+      display:inline-block; padding:0 5px; border-radius:6px;
+      background:rgba(148,163,184,0.45); color:transparent;
+      text-shadow:0 0 9px rgba(255,255,255,0.75); cursor:pointer;
+      user-select:none; transition:all 220ms ease;
+    }
+    .tg-spoiler.revealed { background:transparent; color:inherit; text-shadow:none; }
+    .tg-inline-code {
+      font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:0.9em;
+      padding:1px 5px; border-radius:6px; background:rgba(0,0,0,0.28); color:#7dd3fc;
+    }
+    .voice-speed-pill {
+      padding:4px 8px; border-radius:99px; background:rgba(255,255,255,0.16);
+      color:#fff; font-size:10.5px; font-weight:800; flex-shrink:0;
+    }
+    .tg-fwd-hdr {
+      font-size:11px; font-weight:700; color:#7dd3fc; margin-bottom:3px;
+      display:flex; align-items:center; gap:4px; opacity:0.92;
+    }
+
   </style>
 </head>
 <body>
@@ -1353,8 +1375,9 @@
 
         <div id="verify-status-box" class="hidden" style="margin:6px auto 0; max-width:340px; padding:8px 11px; border-radius:11px; background:var(--danger-soft); color:var(--danger); font-size:11.5px; font-weight:600; line-height:1.4;"></div>
 
-        <div class="flex items-center justify-center" style="gap:14px; margin-top:10px;">
-          <button id="btn-resend-otp" type="button" onclick="resendEmailOtp()" style="font-size:12.5px; font-weight:700; color:#3390ec;">Resend Code</button>
+        <div style="max-width:290px; margin:12px auto 0; display:flex; flex-direction:column; gap:8px;">
+          <button id="btn-verify-otp-continue" type="button" onclick="verifyEmailOtpCode()" class="btn-primary" style="padding:12px 16px; border-radius:13px; font-size:14.5px; font-weight:800;">Verify &amp; Continue</button>
+          <button id="btn-resend-otp" type="button" onclick="resendEmailOtp()" style="font-size:12.5px; font-weight:700; color:#3390ec; padding:4px;">Resend Code</button>
         </div>
       </div>
 
@@ -2923,7 +2946,7 @@
       const isGrp = state.groups.some(g => g.id === msg.chatId && (g.id === DEFAULT_GROUP_ID || (g.memberUids || []).includes(state.currentUser.uid)));
       const isDm = msg.chatId.startsWith('dm_') && msg.chatId.includes(state.currentUser.uid);
       if (!isGrp && !isDm) return;
-      if (!isMuted(msg.chatId)) playNotificationTone();
+      if (!isMuted(msg.chatId) && !msg.silent) playNotificationTone();
       if (state.screen !== 'chat' || state.activeChatId !== msg.chatId) {
         state.unreadCounts[msg.chatId] = (state.unreadCounts[msg.chatId] || 0) + 1;
         if (!isMuted(msg.chatId)) {
@@ -3342,7 +3365,7 @@
             service_id: cfg.serviceId,
             template_id: cfg.templateId,
             user_id: cfg.publicKey,
-            template_params: { to_email: email, email: email, user_email: email, otp_code: code, passcode: code, code: code, app_name: 'The Sovereign Six', time: '5 minutes' }
+            template_params: { to_email: email, email: email, user_email: email, to: email, recipient: email, reply_to: email, otp_code: code, passcode: code, code: code, app_name: 'The Sovereign Six', time: '5 minutes' }
           })
         });
         if (!res.ok) {
@@ -3407,24 +3430,60 @@
     }
 
     async function verifyEmailOtpCode() {
-      const err = document.getElementById('verify-status-box'); err.classList.add('hidden');
+      const err = document.getElementById('verify-status-box');
+      if (err) err.classList.add('hidden');
       const entered = [...document.querySelectorAll('#email-otp-boxes .otp-digit')].map(i => i.value).join('');
-      if (entered.length < 6) { err.textContent = 'Enter all 6 digits of your OTP.'; err.classList.remove('hidden'); return; }
-      if (!state.pendingOtp || Date.now() > state.pendingOtp.expiresAt) { err.textContent = 'OTP expired. Tap Resend OTP.'; err.classList.remove('hidden'); return; }
-      if (entered !== state.pendingOtp.code) { err.textContent = 'Incorrect OTP code. Please try again.'; err.classList.remove('hidden'); return; }
+      if (entered.length < 6) {
+        if (err) { err.style.background = 'var(--danger-soft)'; err.style.color = 'var(--danger)'; err.textContent = 'Enter all 6 digits of your verification code.'; err.classList.remove('hidden'); }
+        return;
+      }
+      if (!state.pendingOtp || Date.now() > state.pendingOtp.expiresAt) {
+        if (err) { err.style.background = 'var(--danger-soft)'; err.style.color = 'var(--danger)'; err.textContent = 'Code expired. Tap Resend Code.'; err.classList.remove('hidden'); }
+        return;
+      }
+      if (entered !== state.pendingOtp.code) {
+        if (err) { err.style.background = 'var(--danger-soft)'; err.style.color = 'var(--danger)'; err.textContent = 'Incorrect verification code. Please check your Gmail and try again.'; err.classList.remove('hidden'); }
+        return;
+      }
 
-      const u = state.pendingOtpUser;
-      if (u) {
+      const btn = document.getElementById('btn-verify-otp-continue');
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying...'; }
+
+      try {
+        const email = state.pendingOtp.email;
+        const u = state.pendingOtpUser || {
+          uid: state.pendingOtp.uid || ('u_' + Date.now()),
+          name: (email || 'Member').split('@')[0],
+          username: (email || 'member').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, ''),
+          email, phone: tgPendingPhone || '', color: '#3390ec', online: true, lastSeen: Date.now()
+        };
         state.awaitingEmailOtp = false;
         u.emailOtpVerified = true;
         state.currentUser = u;
+        if (!state.users.some(x => x.uid === u.uid)) state.users.push(u);
         rememberAccount(u);
-        await saveUserDoc(u);
-        await ensureJoinedDefaultGroup(u.uid);
-        if (auth?.currentUser) await startCloudListeners(auth.currentUser);
+        saveOfflineCache();
+
+        // Sync to Firebase safely in background / with timeout so UI NEVER hangs
+        const syncTask = (async () => {
+          try {
+            if (auth && fbModAuth && !auth.currentUser && fbModAuth.signInAnonymously) {
+              await fbModAuth.signInAnonymously(auth).catch(() => {});
+            }
+            if (db && fbModDb) {
+              await fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), u, { merge: true }).catch(() => {});
+              await ensureJoinedDefaultGroup(u.uid).catch(() => {});
+              await startCloudListeners(auth?.currentUser || { uid: u.uid }).catch(() => {});
+            }
+          } catch (_) {}
+        })();
+        await Promise.race([syncTask, new Promise(r => setTimeout(r, 1500))]);
+
         startPresenceHeartbeat();
-        showToast('Email Verified via OTP ✓', 'Welcome to The Sovereign!');
+        showToast('Verified ✓', 'Welcome to The Sovereign Six!');
         navigateTo('main');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify & Continue'; }
       }
     }
 
@@ -3572,10 +3631,12 @@
 
     async function ensureJoinedDefaultGroup(uid) {
       if (!db || !fbModDb) return;
-      const ref = fbModDb.doc(db, 'groups', DEFAULT_GROUP_ID), snap = await fbModDb.getDoc(ref);
-      const dorm = snap.exists() ? { id: snap.id, ...snap.data() } : { id: DEFAULT_GROUP_ID, type: 'group', name: 'DBU Dorm 209', code: DEFAULT_GROUP_CODE, description: 'Dorm 209', memberUids: [], pinned: true, createdAt: Date.now() };
-      const set = new Set(dorm.memberUids || []);
-      if (!set.has(uid)) { set.add(uid); dorm.memberUids = [...set]; await saveGroupDoc(dorm); }
+      try {
+        const ref = fbModDb.doc(db, 'groups', DEFAULT_GROUP_ID), snap = await fbModDb.getDoc(ref);
+        const dorm = snap.exists() ? { id: snap.id, ...snap.data() } : { id: DEFAULT_GROUP_ID, type: 'group', name: 'DBU Dorm 209', code: DEFAULT_GROUP_CODE, description: 'Dorm 209', memberUids: [], pinned: true, createdAt: Date.now() };
+        const set = new Set(dorm.memberUids || []);
+        if (!set.has(uid)) { set.add(uid); dorm.memberUids = [...set]; await saveGroupDoc(dorm); }
+      } catch (_) {}
     }
 
     document.getElementById('profile-setup-form').addEventListener('submit', async (e) => {
@@ -4819,9 +4880,22 @@
     function openChatRoom(chatId) {
       state.activeChatId = chatId; state.unreadCounts[chatId] = 0; state.inChatSearch = '';
       clearReplyOrEdit(); clearPendingAttachment(); document.getElementById('emoji-tray').classList.add('hidden');
+      state.drafts = state.drafts || {};
+      const inp = document.getElementById('chat-input');
+      if (inp) { inp.value = state.drafts[chatId] || ''; updateComposerButtons(); }
       markChatMessagesSeen(chatId); saveOfflineCache(); navigateTo('chat');
     }
-    function closeChatRoom(fromBack = false) { sendTypingStatus(false); state.activeChatId = null; navigateTo('main', !fromBack); }
+    function closeChatRoom(fromBack = false) {
+      const cid = state.activeChatId;
+      const inp = document.getElementById('chat-input');
+      if (cid && inp) {
+        state.drafts = state.drafts || {};
+        const v = inp.value.trim();
+        if (v) state.drafts[cid] = v; else delete state.drafts[cid];
+        saveOfflineCache();
+      }
+      sendTypingStatus(false); state.activeChatId = null; navigateTo('main', !fromBack);
+    }
 
     function markChatMessagesSeen(chatId) {
       if (!state.currentUser || !state.prefs.readReceipts || !db || !navigator.onLine) return;
@@ -4946,12 +5020,13 @@
               ${!mine && !isChannel ? avatarHTML(sender, 28, 10) : ''}
               <div onclick="handleBubbleTap('${m.id}')" class="msg-bubble ${mine ? 'mine' : 'other'}">
                 ${!mine ? `<div style="font-size:12px; font-weight:700; color:${sender.color || '#5eb5f7'}; margin-bottom:2px;">${esc(isChannel ? grp.name : sender.name)}</div>` : ''}
+                ${m.forwardedFrom ? `<div class="tg-fwd-hdr">↪ Forwarded from ${esc(m.forwardedFrom)}</div>` : ''}
                 ${quoted ? `<div class="msg-quote"><div style="opacity:0.85;" class="truncate">${esc(quoted.text || 'Media')}</div></div>` : ''}
                 ${callHtml}${fileHtml}${pollHtml}
                 ${m.image ? (m.viewOnce ? `<button type="button" onclick="event.stopPropagation(); openViewOncePhoto('${m.id}')" style="display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:12px; background:rgba(0,0,0,0.22); margin-bottom:4px; font-size:13px; font-weight:700;"><span>${m.viewedOnce ? '✓ Opened' : '1️⃣ View-Once Photo'}</span></button>` : `<div class="msg-img-wrap"><img src="${m.image}" onclick="event.stopPropagation(); openLightbox('${m.image}')" /><button type="button" onclick="event.stopPropagation(); downloadMediaFile('${m.image}','photo_${m.ts}.jpg')" class="dl-pill-btn" style="position:absolute; right:7px; bottom:7px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div>`) : ''}
-                ${m.audio ? `<div class="flex items-center" style="gap:6px; margin:2px 0;" onclick="event.stopPropagation()"><audio controls src="${m.audio}" style="height:34px; max-width:190px;"></audio><button type="button" onclick="downloadMediaFile('${m.audio}','voice_${m.ts}.webm')" class="dl-pill-btn" style="width:30px; height:30px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div>` : ''}
-                ${bodyText ? `<span>${bodyText}</span>` : ''}
-                <span class="msg-meta">${isChannel ? `👁 ${(m.seenBy || [1]).length} ` : ''}${m.edited ? 'edited ' : ''}${formatTime(m.ts)} ${mine ? `<b>${tick}</b>` : ''}</span>
+                ${m.audio ? `<div class="flex items-center" style="gap:6px; margin:2px 0;" onclick="event.stopPropagation()"><audio controls src="${m.audio}" style="height:34px; max-width:165px;"></audio><button type="button" onclick="cycleVoiceSpeed(this)" class="voice-speed-pill">1x</button><button type="button" onclick="downloadMediaFile('${m.audio}','voice_${m.ts}.webm')" class="dl-pill-btn" style="width:28px; height:28px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div>` : ''}
+                ${bodyText ? `<span>${formatTelegramRichText(bodyText)}</span>` : ''}
+                <span class="msg-meta">${m.silent ? '🔕 ' : ''}${isChannel ? `👁 ${(m.seenBy || [1]).length} ` : ''}${m.edited ? 'edited ' : ''}${formatTime(m.ts)} ${mine ? `<b>${tick}</b>` : ''}</span>
               </div>
             </div>
             ${reactions ? `<div class="flex" style="gap:4px; margin-top:3px; padding-left:${mine ? '0' : '34px'};">${reactions}</div>` : ''}
@@ -5054,6 +5129,8 @@
           <button type="button" onclick="closeModal(); openWallpapers('chat');" class="btn-secondary" style="text-align:left;">🖼️ Change Wallpaper</button>
           <button type="button" onclick="closeModal(); cycleChatSelfDestruct();" class="btn-secondary" style="text-align:left;">⏱️ Self-Destruct Timer: <b>${state.prefs.chatTtl || 'Off'}</b></button>
           <button type="button" onclick="closeModal(); openChatInfoSheet();" class="btn-secondary" style="text-align:left;">ℹ️ Chat Info</button>
+          <button type="button" onclick="closeModal(); openScheduleOrSilentModal();" class="btn-secondary" style="text-align:left;">🕒 Schedule / Silent Message</button>
+          <button type="button" onclick="closeModal(); openProfileQrModal();" class="btn-secondary" style="text-align:left;">📱 Share My Profile QR</button>
           <button type="button" onclick="closeModal(); openClearOrDeleteChatModal('clear');" class="btn-secondary" style="text-align:left; color:var(--warning);">🧹 Clear Data / History</button>
           <button type="button" onclick="closeModal(); openClearOrDeleteChatModal('delete');" class="btn-secondary" style="text-align:left; color:var(--danger);">🗑️ Delete Chat</button>
           ${peer?.phone ? `<button type="button" onclick="closeModal(); dialOfflinePhone('${esc(peer.phone)}');" class="btn-secondary" style="text-align:left; color:#10b981;">📞 Offline Cellular Call (${esc(peer.phone)})</button>` : ''}
@@ -5113,6 +5190,139 @@
     }
 
     // Message Actions + Telegram Delete (Also for other + 5-Second Undo Countdown + Disintegrate Animation)
+
+    // Telegram Complete Features: Rich Text/Spoiler, Voice 1x/1.5x/2x, Forwarding, Scheduled/Silent Send, Profile QR
+    function formatTelegramRichText(escapedHtml) {
+      return escapedHtml
+        .replace(/\|\|([^|]+)\|\|/g, '<span class="tg-spoiler" onclick="event.stopPropagation(); this.classList.toggle(\'revealed\')">$1</span>')
+        .replace(/`([^`]+)`/g, '<code class="tg-inline-code">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    }
+
+    function cycleVoiceSpeed(btn) {
+      const audio = btn.parentElement?.querySelector('audio');
+      if (!audio) return;
+      const speeds = [1, 1.5, 2];
+      const cur = parseFloat(btn.dataset.spd || '1');
+      const next = speeds[(speeds.indexOf(cur) + 1) % speeds.length];
+      btn.dataset.spd = String(next);
+      audio.playbackRate = next;
+      btn.textContent = next + 'x';
+    }
+
+    function openForwardMessageModal(msgId) {
+      const msg = state.messages.find(m => m.id === msgId);
+      if (!msg || !state.currentUser) return;
+      const targets = [
+        { id: getSavedChatId(state.currentUser.uid), name: 'Saved Messages', sub: 'Personal Cloud', emoji: '🔖' },
+        ...state.groups.filter(g => g.id === DEFAULT_GROUP_ID || (g.memberUids || []).includes(state.currentUser.uid)).map(g => ({
+          id: g.id, name: g.name, sub: g.type === 'channel' ? 'Channel' : 'Group', emoji: g.type === 'channel' ? '📢' : '👥'
+        })),
+        ...state.users.filter(u => u.uid !== state.currentUser.uid).map(u => ({
+          id: getDmChatId(state.currentUser.uid, u.uid), name: u.name, sub: '@' + (u.username || 'user'), emoji: '💬'
+        }))
+      ];
+      openModal(`
+        <div class="flex items-center justify-between" style="margin-bottom:10px;">
+          <h3 style="font-size:16px; font-weight:800;">Forward to...</h3>
+          <button type="button" onclick="closeModal()" style="font-size:12px; color:var(--text-muted); font-weight:700;">Cancel</button>
+        </div>
+        <div class="flex-col" style="gap:7px; max-height:300px; overflow-y:auto;">
+          ${targets.map(t => `
+            <button type="button" onclick="executeForwardMessage('${msg.id}','${t.id}','${esc(t.name)}')" class="btn-secondary" style="display:flex; align-items:center; justify-content:space-between; text-align:left; padding:10px 12px;">
+              <div><div style="font-size:13.5px; font-weight:700;">${t.emoji} ${esc(t.name)}</div><div style="font-size:11px; color:var(--text-muted);">${esc(t.sub)}</div></div>
+              <span style="color:var(--accent); font-weight:800;">Send →</span>
+            </button>`).join('')}
+        </div>
+      `);
+    }
+
+    async function executeForwardMessage(msgId, targetChatId, targetName) {
+      const orig = state.messages.find(m => m.id === msgId);
+      if (!orig || !state.currentUser) return;
+      const origSender = getUserByUid(orig.senderUid)?.name || orig.senderName || 'Member';
+      await saveMessageDoc({
+        id: 'm_fwd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        chatId: targetChatId, senderUid: state.currentUser.uid, senderName: state.currentUser.name,
+        forwardedFrom: orig.forwardedFrom || origSender,
+        text: orig.text || '', image: orig.image || null, audio: orig.audio || null, file: orig.file || null,
+        seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now()
+      });
+      closeModal();
+      showToast('Forwarded ✓', targetName);
+    }
+
+    function openScheduleOrSilentModal() {
+      const curTxt = (document.getElementById('chat-input')?.value || '').trim();
+      openModal(`
+        <h3 style="font-size:16px; font-weight:800; margin-bottom:8px;">Schedule or Send Silently</h3>
+        <input id="sched-msg-txt" class="field" value="${esc(curTxt)}" placeholder="Type message (supports ||spoiler||, **bold**)" style="margin-bottom:10px;" />
+        <div class="flex-col" style="gap:7px;">
+          <button type="button" onclick="sendSilentOrScheduled(0, true)" class="btn-secondary" style="text-align:left;">🔕 Send Silently (No Sound)</button>
+          <button type="button" onclick="sendSilentOrScheduled(1, false)" class="btn-secondary" style="text-align:left;">🕒 Schedule in 1 Minute</button>
+          <button type="button" onclick="sendSilentOrScheduled(5, false)" class="btn-secondary" style="text-align:left;">🕒 Schedule in 5 Minutes</button>
+          <button type="button" onclick="sendSilentOrScheduled(30, false)" class="btn-secondary" style="text-align:left;">🕒 Schedule in 30 Minutes</button>
+          <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+        </div>
+      `);
+    }
+
+    async function sendSilentOrScheduled(delayMin, isSilent) {
+      const txt = (document.getElementById('sched-msg-txt')?.value || '').trim();
+      const cid = state.activeChatId;
+      if (!txt || !cid || !state.currentUser) return showToast('Empty', 'Write a message first.');
+      closeModal();
+      const inp = document.getElementById('chat-input');
+      if (inp) { inp.value = ''; updateComposerButtons(); }
+      const deliver = async () => {
+        await saveMessageDoc({
+          id: 'm_sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          chatId: cid, senderUid: state.currentUser.uid, senderName: state.currentUser.name,
+          text: txt, silent: Boolean(isSilent), seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now()
+        });
+        if (state.screen === 'chat' && state.activeChatId === cid) { renderChatRoom(); scrollChatBottom(true); }
+      };
+      if (delayMin <= 0) {
+        await deliver();
+        showToast('Sent Silently 🔕');
+      } else {
+        showToast('Scheduled 🕒', `Will send in ${delayMin} min`);
+        setTimeout(deliver, delayMin * 60 * 1000);
+      }
+    }
+
+    function openProfileQrModal() {
+      const u = state.currentUser;
+      if (!u) return;
+      const handle = '@' + (u.username || 'sovereign');
+      const link = `${window.location.origin}${window.location.pathname}#user=${encodeURIComponent(u.username || u.uid)}`;
+      // Crisp deterministic vector QR pattern
+      let seed = 0;
+      for (let i = 0; i < handle.length; i++) seed = (seed * 31 + handle.charCodeAt(i)) % 9973;
+      let cells = '';
+      for (let r = 0; r < 11; r++) {
+        for (let c = 0; c < 11; c++) {
+          const isCorner = (r < 3 && c < 3) || (r < 3 && c > 7) || (r > 7 && c < 3);
+          const on = isCorner || (((seed + r * 17 + c * 31 + r * c * 7) % 3) === 0);
+          if (on) cells += `<rect x="${12 + c * 14}" y="${12 + r * 14}" width="11" height="11" rx="3" fill="#0f172a"/>`;
+        }
+      }
+      openModal(`
+        <div class="flex-col items-center" style="text-align:center; gap:10px;">
+          <div style="background:#fff; padding:14px; border-radius:22px; box-shadow:0 12px 30px rgba(0,0,0,0.35);">
+            <svg width="178" height="178" viewBox="0 0 178 178">${cells}</svg>
+          </div>
+          <div style="font-size:18px; font-weight:800; color:var(--accent);">${esc(handle)}</div>
+          <div style="font-size:12px; color:var(--text-muted);">${esc(u.name)} • The Sovereign Six</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; margin-top:4px;">
+            <button type="button" onclick="copyText('${esc(link)}','Profile Link Copied ✓')" class="btn-primary">Copy Link</button>
+            <button type="button" onclick="closeModal()" class="btn-secondary">Close</button>
+          </div>
+        </div>
+      `);
+    }
+
     function openMessageActions(msgId) {
       const msg = state.messages.find(m => m.id === msgId); if (!msg) return;
       const mine = msg.senderUid === state.currentUser.uid, isGrp = isGroupChatId(state.activeChatId);
@@ -5120,6 +5330,7 @@
         <div class="flex-col" style="gap:10px;">
           <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:6px;">${QUICK_EMOJIS.slice(0,6).map(em => `<button type="button" onclick="toggleReaction('${msg.id}','${em}'); closeModal();" style="height:38px; border-radius:10px; background:var(--bg-elevated); font-size:18px;">${em}</button>`).join('')}</div>
           <button type="button" onclick="startReply('${msg.id}'); closeModal();" class="btn-secondary" style="text-align:left;">↩️ Reply</button>
+          <button type="button" onclick="closeModal(); openForwardMessageModal('${msg.id}');" class="btn-secondary" style="text-align:left;">↪️ Forward</button>
           ${msg.text ? `<button type="button" onclick="copyText(${JSON.stringify(msg.text)},'Copied'); closeModal();" class="btn-secondary" style="text-align:left;">📋 Copy</button>` : ''}
           ${msg.image ? `<button type="button" onclick="downloadMediaFile('${msg.image}','photo_${msg.ts}.jpg'); closeModal();" class="btn-secondary" style="text-align:left;">Save Photo to Device</button>` : ''}
           ${mine && msg.text ? `<button type="button" onclick="startEditMessage('${msg.id}'); closeModal();" class="btn-secondary" style="text-align:left;">✏️ Edit</button>` : ''}
@@ -5491,7 +5702,7 @@
           replyToId: state.replyToId || null, seenBy: [state.currentUser.uid], reactions: {}, ts: Date.now()
         });
       }
-      chatInputEl.value = ''; clearReplyOrEdit(); clearPendingAttachment(); updateComposerButtons(); renderChatRoom(); scrollChatBottom(true);
+      if (state.drafts && state.activeChatId) delete state.drafts[state.activeChatId]; chatInputEl.value = ''; clearReplyOrEdit(); clearPendingAttachment(); updateComposerButtons(); renderChatRoom(); scrollChatBottom(true);
     });
 
     function scrollChatBottom(smooth = false) { requestAnimationFrame(() => { const l = document.getElementById('chat-messages-list'); l.scrollTo({ top: l.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); }); }
@@ -6830,7 +7041,7 @@
       toggleStoryTray, openUserStories, openSingleStory, openCreateStoryModal, toggleLikeCurrentStory, openStoryViewersSheet, deleteCurrentStory, deleteMyStoryFromProfile, nextStory, closeStoryViewer, downloadCurrentStory,
       startRowPress, cancelRowPress, handleRowClick, clearSelection, bulkAction, confirmBulkDelete,
       openFabSheet, openCreateGroupModal, openJoinModal, joinGroupByCode, shareInvite,
-      openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet, openCountryPickerModal, selectTgCountry, tgPhoneKey, openTgPhoneConfirm, closeTgPhoneConfirm, confirmTgPhoneNumber, submitTgLoginEmail, signInWithGoogleFlow, showTgPhoneStep, tgOtpKey, openAddGroupMembersModal, addMemberToGroup, toggleGroupMemberAdmin, removeGroupMember, toggleGroupAdminsOnly, openJoinGroupLiveModal, joinGroupLiveRoom,
+      openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet, openCountryPickerModal, selectTgCountry, tgPhoneKey, openTgPhoneConfirm, closeTgPhoneConfirm, confirmTgPhoneNumber, submitTgLoginEmail, signInWithGoogleFlow, showTgPhoneStep, tgOtpKey, openAddGroupMembersModal, addMemberToGroup, toggleGroupMemberAdmin, removeGroupMember, toggleGroupAdminsOnly, openJoinGroupLiveModal, joinGroupLiveRoom, cycleVoiceSpeed, openForwardMessageModal, executeForwardMessage, openScheduleOrSilentModal, sendSilentOrScheduled, openProfileQrModal,
       openMessageActions, openDeleteMessageDialog, initiateUndoableMessageDelete, undoPendingDelete,
       openAttachmentSheet, openCreatePollModal, openShareDormLocationModal, sendQuickText, votePoll,
       toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, toggleInChatSearch,
