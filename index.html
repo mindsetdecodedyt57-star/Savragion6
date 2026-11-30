@@ -3266,15 +3266,15 @@
     // Real Gmail 6-Digit OTP Sender via EmailJS (Free 200 emails/month at emailjs.com)
     const EMAILJS_STORAGE = 'sovereign_emailjs_cfg';
     const DEFAULT_EMAILJS_CONFIG = {
-      serviceId: '',   // Paste your EmailJS Service ID (e.g. 'service_xxxxxxx')
-      templateId: '',  // Paste your EmailJS Template ID (e.g. 'template_xxxxxxx')
-      publicKey: ''    // Paste your EmailJS Public Key (e.g. 'xxxxxxxxxxxxxxx')
+      serviceId: 'service_84mqdyn',
+      templateId: 'template_nkptw8k',
+      publicKey: 'KrvU_69RxCYow791I'
     };
     const CUSTOM_OTP_WEBHOOK_URL = ''; // Optional: Google Apps Script Web App URL for free Gmail 6-digit OTP
     function getEmailJsCfg() {
       try {
         const saved = JSON.parse(safeLSGet(EMAILJS_STORAGE) || 'null');
-        return saved && saved.serviceId ? saved : DEFAULT_EMAILJS_CONFIG;
+        return (saved && saved.serviceId && saved.templateId && saved.publicKey) ? saved : DEFAULT_EMAILJS_CONFIG;
       } catch { return DEFAULT_EMAILJS_CONFIG; }
     }
     function openEmailJsConfigModal() {
@@ -3329,29 +3329,10 @@
       }
 
       const cfg = getEmailJsCfg();
-      if (!cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
-        // Also send Firebase Email Sign-In Link to Gmail Primary Inbox if online
-        if (auth && fbModAuth && navigator.onLine) {
-          try {
-            const actionCodeSettings = { url: window.location.href.split('#')[0], handleCodeInApp: true };
-            safeLSSet('sovereign_email_link_addr', email);
-            safeLSSet('sovereign_email_link_phone', tgPendingPhone || '');
-            await fbModAuth.sendSignInLinkToEmail(auth, email, actionCodeSettings);
-            statusBox.style.background = 'rgba(16,185,129,0.15)';
-            statusBox.style.color = '#34d399';
-            statusBox.textContent = `Verification link sent to ${email}. Open your Gmail inbox and tap the link to sign in.`;
-            statusBox.classList.remove('hidden');
-            startOtpCooldown();
-            return;
-          } catch (_) {}
-        }
-        statusBox.style.background = 'var(--danger-soft)';
-        statusBox.style.color = 'var(--danger)';
-        statusBox.textContent = 'Email OTP sender is not configured yet. Ask the app owner to add EmailJS keys in index.html or enable Email Link in Firebase.';
-        statusBox.classList.remove('hidden');
-        startOtpCooldown();
-        return;
-      }
+      statusBox.style.background = 'var(--accent-soft)';
+      statusBox.style.color = 'var(--text-primary)';
+      statusBox.textContent = `Sending 6-digit code to ${email}...`;
+      statusBox.classList.remove('hidden');
 
       try {
         const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
@@ -3361,13 +3342,21 @@
             service_id: cfg.serviceId,
             template_id: cfg.templateId,
             user_id: cfg.publicKey,
-            template_params: { to_email: email, email: email, otp_code: code, passcode: code, app_name: 'The Sovereign Six' }
+            template_params: { to_email: email, email: email, user_email: email, otp_code: code, passcode: code, code: code, app_name: 'The Sovereign Six', time: '5 minutes' }
           })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        showToast('6-Digit OTP Sent to Gmail ✓', `Check inbox: ${email}`);
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          throw new Error(errTxt || `HTTP ${res.status}`);
+        }
+        statusBox.style.background = 'rgba(16,185,129,0.15)';
+        statusBox.style.color = '#34d399';
+        statusBox.textContent = `✓ 6-digit verification code sent to ${email}. Enter it below.`;
+        statusBox.classList.remove('hidden');
       } catch (ex) {
-        statusBox.textContent = `Could not send Gmail OTP (${ex.message}). Check your EmailJS IDs and internet connection.`;
+        statusBox.style.background = 'var(--danger-soft)';
+        statusBox.style.color = 'var(--danger)';
+        statusBox.textContent = `Could not send 6-digit code (${ex.message}). Check EmailJS template To Email = {{to_email}}.`;
         statusBox.classList.remove('hidden');
       }
       startOtpCooldown();
