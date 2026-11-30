@@ -2626,7 +2626,18 @@
         } catch (_) {}
 
         authPkg.onAuthStateChanged(auth, async (fbUser) => {
-          if (!fbUser) { if (!state.currentUser) navigateTo('welcome', false); return; }
+          if (!fbUser) {
+            if (state.currentUser) {
+              // Restore real Firebase session & live cloud sync for OTP-verified users!
+              if (state.currentUser.email) await ensureFirebaseSessionForEmail(state.currentUser.email);
+              await startCloudListeners(auth.currentUser || state.currentUser);
+              startPresenceHeartbeat();
+              flushOfflineQueue();
+              return;
+            }
+            navigateTo('welcome', false);
+            return;
+          }
           await handleVerifiedUser(fbUser);
         });
         return true;
@@ -2773,13 +2784,32 @@
       if (cloud.presenceTimer) { clearInterval(cloud.presenceTimer); cloud.presenceTimer = null; }
     }
 
-    const saveUserDoc = (u) => { saveOfflineCache(); if (db && auth?.currentUser) return fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), u, { merge: true }).catch(() => {}); };
-    const saveGroupDoc = (g) => { saveOfflineCache(); if (db && auth?.currentUser) return fbModDb.setDoc(fbModDb.doc(db, 'groups', g.id), g, { merge: true }).catch(() => {}); };
-    const saveDormHubDoc = () => { saveOfflineCache(); if (db && auth?.currentUser) return fbModDb.setDoc(fbModDb.doc(db, 'dormHub', DEFAULT_GROUP_ID), state.dormHub, { merge: true }).catch(() => {}); };
+    async function ensureFirebaseSessionForEmail(email) {
+      if (!email || !navigator.onLine) return auth?.currentUser || null;
+      await initFirebaseIfOnline();
+      if (!auth || !fbModAuth) return null;
+      if (auth.currentUser && (auth.currentUser.email || '').toLowerCase() === email.toLowerCase()) return auth.currentUser;
+      const derivedPw = 'Sov6!' + btoa(email.toLowerCase()).replace(/[^a-zA-Z0-9]/g, '').slice(0, 14) + '#209';
+      try {
+        const res = await fbModAuth.signInWithEmailAndPassword(auth, email, derivedPw);
+        return res.user;
+      } catch (e1) {
+        try {
+          const res = await fbModAuth.createUserWithEmailAndPassword(auth, email, derivedPw);
+          return res.user;
+        } catch (e2) {
+          return auth.currentUser || null;
+        }
+      }
+    }
+
+    const saveUserDoc = (u) => { saveOfflineCache(); if (db && fbModDb && u?.uid && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), u, { merge: true }).catch(() => {}); };
+    const saveGroupDoc = (g) => { saveOfflineCache(); if (db && fbModDb && g?.id && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'groups', g.id), g, { merge: true }).catch(() => {}); };
+    const saveDormHubDoc = () => { saveOfflineCache(); if (db && fbModDb && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'dormHub', DEFAULT_GROUP_ID), state.dormHub, { merge: true }).catch(() => {}); };
     const saveMessageDoc = (m) => {
       const i = state.messages.findIndex(x => x.id === m.id);
       if (i > -1) state.messages[i] = m; else state.messages.push(m);
-      if (!navigator.onLine || !db || !auth?.currentUser) {
+      if (!navigator.onLine || !db || !fbModDb) {
         m.pending = true;
         if (!state.queuedMessages.some(q => q.id === m.id)) state.queuedMessages.push(m);
         saveOfflineCache(); refreshActiveViews(); return Promise.resolve();
@@ -2790,25 +2820,26 @@
     const deleteMessageDocRemote = (id) => {
       state.messages = state.messages.filter(m => m.id !== id);
       saveOfflineCache(); refreshActiveViews();
-      if (db && auth?.currentUser) return fbModDb.deleteDoc(fbModDb.doc(db, 'messages', id)).catch(() => {});
+      if (db && fbModDb && navigator.onLine) return fbModDb.deleteDoc(fbModDb.doc(db, 'messages', id)).catch(() => {});
     };
     const saveStoryDoc = (s) => {
       const idx = state.stories.findIndex(x => x.id === s.id);
       if (idx > -1) state.stories[idx] = s; else state.stories.unshift(s);
       saveOfflineCache(); refreshActiveViews();
       // Skip Firestore 1MB limit for unlimited-size local blob video stories
-      if (db && auth?.currentUser && !(s.video && String(s.video).startsWith('blob:'))) {
+      if (db && fbModDb && navigator.onLine && !(s.video && String(s.video).startsWith('blob:'))) {
         return fbModDb.setDoc(fbModDb.doc(db, 'stories', s.id), s, { merge: true }).catch(() => {});
       }
     };
     const deleteStoryDoc = (id) => {
       state.stories = state.stories.filter(s => s.id !== id);
       saveOfflineCache(); refreshActiveViews();
-      if (db && auth?.currentUser) return fbModDb.deleteDoc(fbModDb.doc(db, 'stories', id)).catch(() => {});
+      if (db && fbModDb && navigator.onLine) return fbModDb.deleteDoc(fbModDb.doc(db, 'stories', id)).catch(() => {});
     };
     const saveUserPrefs = () => {
       saveOfflineCache();
-      if (db && auth?.currentUser) return fbModDb.setDoc(fbModDb.doc(db, 'userPrefs', auth.currentUser.uid), { ...state.prefs, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      const uid = auth?.currentUser?.uid || state.currentUser?.uid;
+      if (db && fbModDb && uid && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'userPrefs', uid), { ...state.prefs, updatedAt: Date.now() }, { merge: true }).catch(() => {});
     };
 
     function startPresenceHeartbeat() {
@@ -2822,7 +2853,7 @@
         state.currentUser.lastSeen = Date.now();
         saveUserDoc(state.currentUser);
       };
-      beat(); cloud.presenceTimer = setInterval(beat, 40000);
+      beat(); cloud.presenceTimer = setInterval(beat, 20000);
       document.addEventListener('visibilitychange', beat);
       window.addEventListener('pagehide', () => {
         if (!state.currentUser) return;
@@ -2835,7 +2866,7 @@
       showToast('Back Online', 'Syncing chats...');
       updateNetworkLabels();
       await initFirebaseIfOnline();
-      if (auth?.currentUser) await startCloudListeners(auth.currentUser);
+      if (auth?.currentUser || state.currentUser) await startCloudListeners(auth?.currentUser || state.currentUser);
       flushOfflineQueue();
     });
     window.addEventListener('offline', () => { updateNetworkLabels(); showToast('Offline Mode', 'Using saved chats offline.'); });
@@ -3464,20 +3495,34 @@
         rememberAccount(u);
         saveOfflineCache();
 
-        // Sync to Firebase safely in background / with timeout so UI NEVER hangs
+        // Create/restore REAL Firebase Auth session via Email/Password so all phones see each other live!
         const syncTask = (async () => {
           try {
-            if (auth && fbModAuth && !auth.currentUser && fbModAuth.signInAnonymously) {
-              await fbModAuth.signInAnonymously(auth).catch(() => {});
+            await initFirebaseIfOnline();
+            const fbUser = await ensureFirebaseSessionForEmail(email);
+            if (fbUser?.uid) {
+              u.uid = fbUser.uid;
+              // Merge any existing cloud profile (photo, name, bio) for this user
+              if (db && fbModDb) {
+                const existing = await fbModDb.getDoc(fbModDb.doc(db, 'users', fbUser.uid)).catch(() => null);
+                if (existing?.exists()) {
+                  Object.assign(u, existing.data(), { uid: fbUser.uid, online: true, lastSeen: Date.now(), emailOtpVerified: true });
+                }
+              }
             }
+            state.currentUser = u;
+            const uIdx = state.users.findIndex(x => x.uid === u.uid || (x.email && x.email === u.email));
+            if (uIdx > -1) state.users[uIdx] = u; else state.users.push(u);
+            rememberAccount(u);
+            saveOfflineCache();
             if (db && fbModDb) {
               await fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), u, { merge: true }).catch(() => {});
               await ensureJoinedDefaultGroup(u.uid).catch(() => {});
-              await startCloudListeners(auth?.currentUser || { uid: u.uid }).catch(() => {});
+              await startCloudListeners(fbUser || { uid: u.uid }).catch(() => {});
             }
           } catch (_) {}
         })();
-        await Promise.race([syncTask, new Promise(r => setTimeout(r, 1500))]);
+        await Promise.race([syncTask, new Promise(r => setTimeout(r, 2500))]);
 
         startPresenceHeartbeat();
         showToast('Verified ✓', 'Welcome to The Sovereign Six!');
