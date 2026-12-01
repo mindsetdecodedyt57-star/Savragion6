@@ -1105,6 +1105,15 @@
       border:1.5px solid var(--border-strong); touch-action:none; display:block;
     }
 
+
+    /* ZERO-SHAKE / ZERO-FLICKER OVERRIDE */
+    .chat-row, .msg-pop, .top-bar, .tg-ambient-glow, .online-dot-live { animation: none !important; }
+    .samsung-alarm-banner {
+      margin: 8px 12px 10px; padding: 14px 16px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(14,165,233,0.18), rgba(16,185,129,0.14));
+      border: 1px solid rgba(51,144,236,0.32); text-align: center;
+    }
+
   </style>
 </head>
 <body>
@@ -2679,7 +2688,11 @@
           await handleVerifiedUser(fbUser);
         });
         return true;
-      } catch (_) { return false; }
+      } catch (ex) {
+        lastCloudError = ex?.code || ex?.message || 'firebase-init-failed';
+        updateCloudDiagBanner();
+        return false;
+      }
     }
 
     function formatExactLastSeen(u) {
@@ -2732,14 +2745,18 @@
       } catch (_) {}
 
       cloud.unsubs.push(onSnapshot(collection(db, 'users'), (snap) => {
+        cloud.serverConnected = true;
+        lastCloudError = '';
+        updateCloudDiagBanner();
         state.users = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
         if (state.currentUser) {
           const fresh = state.users.find(u => u.uid === state.currentUser.uid);
           if (fresh) { state.currentUser = fresh; rememberAccount(fresh); }
         }
         saveOfflineCache();
+        updateNetworkLabels();
         if (state.screen === 'chat') updateChatHeaderStatus();
-        else refreshActiveViewsNow();
+        else scheduleRefreshViews();
       }, (err) => {
         lastCloudError = err?.code || err?.message || 'sync-error';
         if (err?.code === 'permission-denied') {
@@ -2944,7 +2961,7 @@
       const sub = document.getElementById('main-sub');
       if (title && sub && state.bottomTab === 'chats') {
         title.textContent = online ? '𝓣𝓱𝓮 𝓢𝓸𝓿𝓮𝓻𝓮𝓲𝓰𝓷 𝓢𝓲𝔁' : 'Waiting for network...';
-        sub.textContent = online ? `● ${state.users.filter(u => isUserOnline(u)).length || 1} online` : 'Offline mode active';
+        sub.textContent = !online ? 'Offline mode active' : (cloud.serverConnected ? `● ${state.users.filter(u => isUserOnline(u)).length || 1} online • Live` : (lastCloudError ? '⚠️ Server error (tap Retry)' : 'Connecting to server...'));
       }
       if (state.screen === 'chat') updateChatHeaderStatus();
     }
@@ -4389,7 +4406,8 @@
         return true;
       }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.sortTs - a.sortTs);
 
-      document.getElementById('chats-list').innerHTML = archiveBannerHtml + (filtered.map(it => {
+      const _chatsListEl = document.getElementById('chats-list');
+      const _nextChatsHtml = archiveBannerHtml + (filtered.map(it => {
         const sel = state.selectedIds.has(it.id), unread = state.unreadCounts[it.id] || 0, muted = isMuted(it.id);
         let preview = it.kind === 'saved' ? 'Your personal cloud storage' : (it.peer ? formatExactLastSeen(it.peer) : 'Tap to open');
         if (it.lastMsg) {
@@ -4427,6 +4445,10 @@
             </div>
           </div></div>`;
       }).join('') || `<div style="padding:36px 16px; text-align:center; font-size:13px; color:var(--text-muted);">No chats found.</div>`);
+      if (_chatsListEl._lastHtml !== _nextChatsHtml) {
+        _chatsListEl.innerHTML = _nextChatsHtml;
+        _chatsListEl._lastHtml = _nextChatsHtml;
+      }
     }
 
     function renderContactsList() {
@@ -5188,7 +5210,7 @@
             ${reactions ? `<div class="flex" style="gap:4px; margin-top:3px; padding-left:${mine ? '0' : '34px'};">${reactions}</div>` : ''}
           </div>`;
       });
-      listEl.innerHTML = html;
+      if (listEl._lastHtml !== html) { listEl.innerHTML = html; listEl._lastHtml = html; }
     }
 
     async function votePoll(msgId, optIdx) {
@@ -6901,6 +6923,15 @@
       document.getElementById('ring-photo-verify-box').classList.add('hidden');
       document.getElementById('alarm-live-cam-box').classList.add('hidden');
       document.getElementById('alarm-ring-overlay').classList.remove('hidden');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          const n = new Notification(`⏰ ${alarm.name || 'Wake Up Alarm'}`, {
+            body: `${format12HourTime(alarm.time)} • Tap to open & complete photo mission!`,
+            requireInteraction: true, tag: 'sovereign_alarm'
+          });
+          n.onclick = () => { window.focus(); };
+        } catch (_) {}
+      }
       playAlarmStep(alarm);
       alarmLoopTimer = setInterval(() => playAlarmStep(alarm), 3200);
     }
@@ -6938,24 +6969,106 @@
       }
     }, 5000);
 
+
+    // Samsung Clock Style Next-Alarm Countdown + Background Keep-Alive (WakeLock + Silent Audio + Notification)
+    let bgWakeLock = null, bgKeepAliveCtx = null, bgKeepAliveOn = false;
+
+    function getMsUntilAlarm(alarm) {
+      if (!alarm?.time || !alarm.time.includes(':')) return Infinity;
+      const [hh, mm] = alarm.time.split(':').map(Number);
+      const now = new Date();
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const days = Array.isArray(alarm.days) && alarm.days.length ? alarm.days : dayNames;
+      for (let offset = 0; offset <= 7; offset++) {
+        const cand = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hh, mm, 0, 0);
+        if (cand.getTime() > now.getTime() + 1000 && days.includes(dayNames[cand.getDay()])) {
+          return cand.getTime() - now.getTime();
+        }
+      }
+      return 24 * 3600 * 1000;
+    }
+
+    function formatRemainingHM(ms) {
+      if (!isFinite(ms) || ms <= 0) return 'Less than 1 minute';
+      const totalMin = Math.max(1, Math.ceil(ms / 60000));
+      const d = Math.floor(totalMin / (60 * 24));
+      const h = Math.floor((totalMin % (60 * 24)) / 60);
+      const m = totalMin % 60;
+      const parts = [];
+      if (d > 0) parts.push(`${d} day${d > 1 ? 's' : ''}`);
+      if (h > 0) parts.push(`${h} hour${h > 1 ? 's' : ''}`);
+      if (m > 0 || parts.length === 0) parts.push(`${m} minute${m !== 1 ? 's' : ''}`);
+      return parts.join(' ');
+    }
+
+    function getNextEnabledAlarmInfo() {
+      const enabled = (state.alarms || []).filter(a => a.enabled);
+      if (!enabled.length) return null;
+      let best = null, bestMs = Infinity;
+      enabled.forEach(a => {
+        const ms = getMsUntilAlarm(a);
+        if (ms < bestMs) { bestMs = ms; best = a; }
+      });
+      return best ? { alarm: best, ms: bestMs, text: formatRemainingHM(bestMs) } : null;
+    }
+
+    async function toggleBackgroundAlarmKeepAlive(forceOn) {
+      const next = typeof forceOn === 'boolean' ? forceOn : !bgKeepAliveOn;
+      bgKeepAliveOn = next;
+      if (next) {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            await Notification.requestPermission().catch(() => {});
+          }
+        } catch (_) {}
+        try {
+          if ('wakeLock' in navigator && !bgWakeLock) {
+            bgWakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (_) {}
+        try {
+          if (!bgKeepAliveCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            bgKeepAliveCtx = new Ctx();
+            const osc = bgKeepAliveCtx.createOscillator();
+            const g = bgKeepAliveCtx.createGain();
+            g.gain.value = 0.00001; // Inaudible background keep-alive pulse so Android WebView stays awake
+            osc.connect(g); g.connect(bgKeepAliveCtx.destination);
+            osc.start();
+          }
+        } catch (_) {}
+        showToast('Background Alarm Active ✓', 'App stays ready even when minimized.');
+      } else {
+        try { if (bgWakeLock) { await bgWakeLock.release(); bgWakeLock = null; } } catch (_) {}
+        try { if (bgKeepAliveCtx) { await bgKeepAliveCtx.close(); bgKeepAliveCtx = null; } } catch (_) {}
+        showToast('Background Keep-Alive OFF');
+      }
+      if (state.screen === 'alarms') renderAlarmsScreen();
+    }
+
     function renderAlarmsScreen() {
       const list = state.alarms || [];
+      const nextInfo = getNextEnabledAlarmInfo();
       document.getElementById('alarms-body').innerHTML = `
-        <div class="settings-card" style="padding:14px; background:linear-gradient(135deg, rgba(14,165,233,0.16), rgba(16,185,129,0.14)); border-color:var(--accent-soft);">
-          <div style="font-size:13.5px; font-weight:800; color:var(--accent);">⚡ 100% Offline Photo-Proof Alarm (No Data Needed)</div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-top:4px; line-height:1.45;">
-            When an alarm rings, it <b>cannot be dismissed</b> until you snap or upload a photo. Great for waking up for morning classes!
-          </p>
+        <div class="samsung-alarm-banner">
+          <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px;">${nextInfo ? 'Next Alarm' : 'All Alarms Off'}</div>
+          <div style="font-size:21px; font-weight:800; color:var(--text-primary); margin-top:4px;">${nextInfo ? `Alarm in ${esc(nextInfo.text)}` : 'No upcoming alarm'}</div>
+          ${nextInfo ? `<div style="font-size:12px; color:var(--accent); font-weight:700; margin-top:3px;">${esc(format12HourTime(nextInfo.alarm.time))} • ${esc(nextInfo.alarm.name)}</div>` : ''}
+          <button type="button" onclick="toggleBackgroundAlarmKeepAlive()" style="margin-top:10px; padding:7px 14px; border-radius:99px; background:${bgKeepAliveOn ? 'rgba(16,185,129,0.22)' : 'var(--bg-card)'}; border:1px solid ${bgKeepAliveOn ? '#10b981' : 'var(--border-strong)'}; color:${bgKeepAliveOn ? '#34d399' : 'var(--text-secondary)'}; font-size:11.5px; font-weight:800;">
+            ${bgKeepAliveOn ? '● Background Keep-Alive ON' : 'Enable Background Alarm Keep-Alive'}
+          </button>
         </div>
 
         ${list.map(a => {
           const v = ALARM_VOICES.find(x => x.id === a.voiceId);
           const vLabel = a.customVoiceName ? `🎵 ${a.customVoiceName}` : (v ? v.name : 'Default Voice');
+          const remTxt = a.enabled ? `Rings in ${formatRemainingHM(getMsUntilAlarm(a))}` : 'Off';
           return `
             <div class="alarm-card">
               <div class="flex-1">
                 <div style="font-size:26px; font-weight:800; line-height:1.1; color:${a.enabled ? 'var(--text-primary)' : 'var(--text-muted)'};">${esc(format12HourTime(a.time))}</div>
                 <div style="font-size:14px; font-weight:700; margin-top:3px;">${esc(a.name)}</div>
+                <div style="font-size:11.5px; color:${a.enabled ? '#34d399' : 'var(--text-muted)'}; font-weight:700; margin-top:2px;">⏳ ${esc(remTxt)}</div>
                 <div style="font-size:11px; color:var(--accent); font-weight:700; margin-top:2px;">🎯 ${(ALARM_MISSIONS[a.mission || 'both'] || ALARM_MISSIONS.both).label} ${(a.days && a.days.length) ? '• ' + a.days.join(', ') : '• Daily'}</div>
                 <div style="font-size:11px; color:var(--text-muted); margin-top:1px;">${esc(vLabel)}</div>
                 <div class="flex items-center" style="gap:8px; margin-top:8px;">
@@ -7084,7 +7197,7 @@
           enabled: true
         });
         saveOfflineCache(); closeModal(); renderAlarmsScreen();
-        showToast('Alarm Saved ⏰', `${format12HourTime(hhmm)} • Photo Mission Active`);
+        const _rem = formatRemainingHM(getMsUntilAlarm(state.alarms[0])); toggleBackgroundAlarmKeepAlive(true); showToast(`Alarm in ${_rem}`, `${format12HourTime(hhmm)} • Background Ready`);
       });
     }
 
@@ -7096,7 +7209,7 @@
     function toggleAlarmEnabled(id) {
       const a = (state.alarms || []).find(x => x.id === id); if (!a) return;
       a.enabled = !a.enabled; saveOfflineCache(); renderAlarmsScreen();
-      showToast(a.enabled ? `Alarm ON (${a.time})` : 'Alarm OFF');
+      if (a.enabled) toggleBackgroundAlarmKeepAlive(true); showToast(a.enabled ? `Alarm in ${formatRemainingHM(getMsUntilAlarm(a))}` : 'Alarm OFF', a.enabled ? format12HourTime(a.time) : '');
     }
     function deleteAlarmById(id) {
       state.alarms = (state.alarms || []).filter(x => x.id !== id);
@@ -7312,7 +7425,7 @@
       openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet, openCountryPickerModal, selectTgCountry, tgPhoneKey, openTgPhoneConfirm, closeTgPhoneConfirm, confirmTgPhoneNumber, submitTgLoginEmail, signInWithGoogleFlow, showTgPhoneStep, tgOtpKey, openAddGroupMembersModal, addMemberToGroup, toggleGroupMemberAdmin, removeGroupMember, toggleGroupAdminsOnly, openJoinGroupLiveModal, joinGroupLiveRoom, cycleVoiceSpeed, openForwardMessageModal, executeForwardMessage, openScheduleOrSilentModal, sendSilentOrScheduled, openProfileQrModal,
       openMessageActions, openDeleteMessageDialog, initiateUndoableMessageDelete, undoPendingDelete,
       openAttachmentSheet, openCreatePollModal, openShareDormLocationModal, sendQuickText, votePoll,
-      toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, cancelVoiceRecording, togglePrivacyShield, retryCloudConnectNow, openSketchPadModal, setSketchColor, clearSketchCanvas, sendSketchToChat, toggleInChatSearch,
+      toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, cancelVoiceRecording, togglePrivacyShield, retryCloudConnectNow, toggleBackgroundAlarmKeepAlive, openSketchPadModal, setSketchColor, clearSketchCanvas, sendSketchToChat, toggleInChatSearch,
       startCall, acceptIncomingCall, declineIncomingCall, endActiveCall, toggleCallMute, toggleCallVideo, toggleCallSpeaker, flipCallCamera, cycleCallQuality, sendCallReaction, swapCallScreens,
       saveAccountScreen, configurePasscodeLock, savePasscodePin, configureTwoStep, saveTwoStep, cycleAutoDelete, openBlockedUsersModal, unblockUser,
       openCreateFolderModal, deleteCustomFolder, toggleFolderTags, openLanguageModal, setLanguage,
