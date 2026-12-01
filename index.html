@@ -1525,6 +1525,7 @@
           </div>
         </div>
         <div id="folders-strip" class="folder-strip no-sb"></div>
+        <div id="cloud-diag-bar" class="hidden" onclick="retryCloudConnectNow()" style="margin:6px 12px 2px; padding:8px 12px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;"><span id="cloud-diag-txt">Syncing...</span><span style="text-decoration:underline; flex-shrink:0;">Retry</span></div>
         <div id="chats-list" class="scroll-y flex-1" style="padding-bottom:96px;"></div>
       </div>
 
@@ -2631,7 +2632,7 @@
         fbModAuth = authPkg; fbModDb = dbPkg;
         const app = initializeApp(firebaseConfig);
         auth = authPkg.getAuth(app);
-        try { db = dbPkg.initializeFirestore(app, { localCache: dbPkg.persistentLocalCache() }); }
+        try { db = dbPkg.initializeFirestore(app, { experimentalForceLongPolling: true }); }
         catch (_) { db = dbPkg.getFirestore(app); }
         authPkg.setPersistence(auth, authPkg.browserLocalPersistence).catch(() => {});
 
@@ -2747,10 +2748,11 @@
       }));
 
       cloud.unsubs.push(onSnapshot(collection(db, 'groups'), (snap) => {
+        lastCloudError = ''; updateCloudDiagBanner();
         state.groups = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
         if (pendingInviteCode && state.currentUser) { const c = pendingInviteCode; pendingInviteCode = ''; joinGroupByCode(c, true); }
-        saveOfflineCache(); refreshActiveViews();
-      }));
+        saveOfflineCache(); refreshActiveViewsNow();
+      }, (err) => { lastCloudError = err?.code || err?.message || 'groups-err'; updateCloudDiagBanner(); }));
 
       let initMsgs = false;
       cloud.unsubs.push(onSnapshot(collection(db, 'messages'), (snap) => {
@@ -2868,7 +2870,7 @@
       }
     }
 
-    const saveUserDoc = (u) => { saveOfflineCache(); if (db && fbModDb && u?.uid && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), u, { merge: true }).catch(() => {}); };
+    const saveUserDoc = (u) => { saveOfflineCache(); if (db && fbModDb && u?.uid && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'users', u.uid), u, { merge: true }).catch((e) => { lastCloudError = e?.code || e?.message || 'write-err'; updateCloudDiagBanner(); }); };
     const saveGroupDoc = (g) => { saveOfflineCache(); if (db && fbModDb && g?.id && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'groups', g.id), g, { merge: true }).catch(() => {}); };
     const saveDormHubDoc = () => { saveOfflineCache(); if (db && fbModDb && navigator.onLine) return fbModDb.setDoc(fbModDb.doc(db, 'dormHub', DEFAULT_GROUP_ID), state.dormHub, { merge: true }).catch(() => {}); };
     const saveMessageDoc = (m) => {
@@ -2880,7 +2882,7 @@
         saveOfflineCache(); refreshActiveViews(); return Promise.resolve();
       }
       saveOfflineCache();
-      return fbModDb.setDoc(fbModDb.doc(db, 'messages', m.id), m, { merge: true }).catch(() => {});
+      return fbModDb.setDoc(fbModDb.doc(db, 'messages', m.id), m, { merge: true }).catch((e) => { lastCloudError = e?.code || e?.message || 'msg-write-err'; updateCloudDiagBanner(); });
     };
     const deleteMessageDocRemote = (id) => {
       state.messages = state.messages.filter(m => m.id !== id);
@@ -3592,7 +3594,7 @@
             }
           } catch (_) {}
         })();
-        await Promise.race([syncTask, new Promise(r => setTimeout(r, 2500))]);
+        await Promise.race([syncTask, new Promise(r => setTimeout(r, 5000))]);
 
         startPresenceHeartbeat();
         showToast('Verified ✓', 'Welcome to The Sovereign Six!');
@@ -3712,6 +3714,34 @@
     async function signOutToAuth() { state.awaitingEmailOtp = false; stopCloudListeners(); if (auth) await fbModAuth.signOut(auth).catch(() => {}); state.currentUser = null; saveOfflineCache(); openAuth('signin'); }
 
     let lastCloudError = '';
+
+    function updateCloudDiagBanner() {
+      const bar = document.getElementById('cloud-diag-bar');
+      const txt = document.getElementById('cloud-diag-txt');
+      if (!bar || !txt) return;
+      if (!lastCloudError) { bar.classList.add('hidden'); return; }
+      txt.textContent = lastCloudError === 'permission-denied'
+        ? 'Firebase Rules blocked sync! Publish allow read, write in Firestore Rules.'
+        : `Cloud Sync Error: ${lastCloudError}`;
+      bar.classList.remove('hidden');
+    }
+
+    async function retryCloudConnectNow() {
+      lastCloudError = '';
+      updateCloudDiagBanner();
+      showToast('Reconnecting Cloud...', 'Syncing members & chats');
+      stopCloudListeners();
+      await initFirebaseIfOnline();
+      if (state.currentUser?.email) await ensureFirebaseSessionForEmail(state.currentUser.email);
+      if (state.currentUser) {
+        if (auth?.currentUser?.uid) state.currentUser.uid = auth.currentUser.uid;
+        await saveUserDoc(state.currentUser);
+        await startCloudListeners(auth?.currentUser || state.currentUser);
+        startPresenceHeartbeat();
+        flushOfflineQueue();
+      }
+    }
+
     async function handleVerifiedUser(fbUser) {
       if (state.awaitingEmailOtp || state.screen === 'verify') return; // Strict OTP gate: block until 6-digit OTP entered!
       await startCloudListeners(fbUser);
@@ -7282,7 +7312,7 @@
       openSavedMessages, openChatRoom, closeChatRoom, openChatMenuSheet, openClearOrDeleteChatModal, executeClearOrDeleteChat, blockPeer, openChatInfoSheet, openCountryPickerModal, selectTgCountry, tgPhoneKey, openTgPhoneConfirm, closeTgPhoneConfirm, confirmTgPhoneNumber, submitTgLoginEmail, signInWithGoogleFlow, showTgPhoneStep, tgOtpKey, openAddGroupMembersModal, addMemberToGroup, toggleGroupMemberAdmin, removeGroupMember, toggleGroupAdminsOnly, openJoinGroupLiveModal, joinGroupLiveRoom, cycleVoiceSpeed, openForwardMessageModal, executeForwardMessage, openScheduleOrSilentModal, sendSilentOrScheduled, openProfileQrModal,
       openMessageActions, openDeleteMessageDialog, initiateUndoableMessageDelete, undoPendingDelete,
       openAttachmentSheet, openCreatePollModal, openShareDormLocationModal, sendQuickText, votePoll,
-      toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, cancelVoiceRecording, togglePrivacyShield, openSketchPadModal, setSketchColor, clearSketchCanvas, sendSketchToChat, toggleInChatSearch,
+      toggleEmojiTray, insertEmoji, startReply, startEditMessage, clearReplyOrEdit, pinMessage, unpinCurrentChat, scrollToPinned, toggleReaction, clearPendingAttachment, toggleVoiceRecording, cancelVoiceRecording, togglePrivacyShield, retryCloudConnectNow, openSketchPadModal, setSketchColor, clearSketchCanvas, sendSketchToChat, toggleInChatSearch,
       startCall, acceptIncomingCall, declineIncomingCall, endActiveCall, toggleCallMute, toggleCallVideo, toggleCallSpeaker, flipCallCamera, cycleCallQuality, sendCallReaction, swapCallScreens,
       saveAccountScreen, configurePasscodeLock, savePasscodePin, configureTwoStep, saveTwoStep, cycleAutoDelete, openBlockedUsersModal, unblockUser,
       openCreateFolderModal, deleteCustomFolder, toggleFolderTags, openLanguageModal, setLanguage,
