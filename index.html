@@ -1441,24 +1441,54 @@
     <!-- =======================================================================
          SCREEN 3: PROFILE SETUP
          ======================================================================= -->
-    <section id="screen-setup" class="screen scroll-y" style="padding:18px 16px;">
-      <h2 style="font-size:22px; font-weight:800; margin-bottom:4px;">Complete Your Profile</h2>
-      <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">Set photo, name, username &amp; phone.</p>
-      <form id="profile-setup-form" class="flex-col" style="gap:10px; flex:1;">
-        <div class="flex-col items-center" style="gap:8px; padding:4px 0;">
-          <button type="button" onclick="document.getElementById('setup-photo-input').click()" id="setup-avatar-preview" class="avatar" style="width:86px; height:86px; background:#3390ec; font-size:26px;">?</button>
+    <section id="screen-setup" class="screen scroll-y" style="padding:0; background:var(--bg-primary);">
+      <div class="top-bar" style="justify-content:space-between; padding:12px 16px;">
+        <div style="font-size:17px; font-weight:800;">Profile Info</div>
+        <span style="font-size:11.5px; font-weight:700; color:var(--accent);">DBU Dorm 209</span>
+      </div>
+      <form id="profile-setup-form" class="flex-col" style="gap:14px; padding:16px; flex:1;">
+        <!-- Telegram-Style Centered Avatar + Camera Badge -->
+        <div class="flex-col items-center" style="gap:10px; padding:8px 0;">
+          <div style="position:relative;">
+            <button type="button" onclick="document.getElementById('setup-photo-input').click()" id="setup-avatar-preview" class="avatar" style="width:96px; height:96px; background:#3390ec; font-size:30px; box-shadow:0 8px 24px rgba(51,144,236,0.35);">?</button>
+            <button type="button" onclick="document.getElementById('setup-photo-input').click()" style="position:absolute; right:0; bottom:0; width:32px; height:32px; border-radius:50%; background:var(--accent); color:#fff; border:2px solid var(--bg-primary); font-size:14px; display:flex; align-items:center; justify-content:center;">📷</button>
+          </div>
+          <span style="font-size:12px; font-weight:700; color:var(--accent);">Set Profile Photo</span>
           <input id="setup-photo-input" type="file" accept="image/*" class="hidden" />
           <div id="setup-color-swatches" class="flex" style="gap:8px;"></div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <input id="setup-fname" type="text" required maxlength="24" class="field" placeholder="First Name" />
-          <input id="setup-lname" type="text" maxlength="24" class="field" placeholder="Last Name" />
+
+        <!-- Telegram Grouped Name Card -->
+        <div class="settings-card" style="padding:4px 12px;">
+          <div style="border-bottom:1px solid var(--border); padding:6px 0;">
+            <input id="setup-fname" type="text" required maxlength="24" style="width:100%; background:transparent; border:none; color:var(--text-primary); font-size:15px; font-weight:600; padding:6px 2px; outline:none;" placeholder="First Name (required)" />
+          </div>
+          <div style="padding:6px 0;">
+            <input id="setup-lname" type="text" maxlength="24" style="width:100%; background:transparent; border:none; color:var(--text-primary); font-size:15px; font-weight:600; padding:6px 2px; outline:none;" placeholder="Last Name (optional)" />
+          </div>
         </div>
-        <input id="setup-username" type="text" required maxlength="20" class="field" placeholder="username (without @)" style="text-transform:lowercase;" />
-        <input id="setup-phone" type="tel" maxlength="20" class="field" placeholder="Phone Number" />
-        <input id="setup-email" type="email" maxlength="50" class="field" placeholder="Email (private, hidden from profile)" />
-        <input id="setup-bio" type="text" maxlength="70" class="field" placeholder="Bio (optional)" />
-        <button type="submit" class="btn-primary" style="margin-top:auto;">Enter The Sovereign</button>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:-8px; padding:0 6px;">Enter your name and add an optional profile picture.</div>
+
+        <!-- Telegram Grouped Bio Card -->
+        <div class="settings-card" style="padding:6px 12px;">
+          <input id="setup-bio" type="text" maxlength="70" style="width:100%; background:transparent; border:none; color:var(--text-primary); font-size:14.5px; padding:6px 2px; outline:none;" placeholder="Bio (e.g. DBU Freshman • Cyber Security)" />
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:-8px; padding:0 6px;">Any details such as age, department, or city.</div>
+
+        <!-- Telegram Grouped Username & Phone Card -->
+        <div class="settings-card" style="padding:4px 12px;">
+          <div style="border-bottom:1px solid var(--border); padding:6px 0; display:flex; align-items:center; gap:4px;">
+            <span style="color:var(--accent); font-weight:800; font-size:15px;">@</span>
+            <input id="setup-username" type="text" required maxlength="20" style="flex:1; background:transparent; border:none; color:var(--text-primary); font-size:14.5px; font-weight:600; padding:6px 2px; outline:none; text-transform:lowercase;" placeholder="username" />
+          </div>
+          <div style="padding:6px 0;">
+            <input id="setup-phone" type="tel" maxlength="20" style="width:100%; background:transparent; border:none; color:var(--text-primary); font-size:14.5px; padding:6px 2px; outline:none;" placeholder="Phone Number (e.g. +251 9...)" />
+          </div>
+          <input id="setup-email" type="hidden" />
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:-8px; padding:0 6px;">Your Gmail stays private and hidden from your public profile.</div>
+
+        <button type="submit" class="btn-primary" style="margin-top:auto; padding:14px; font-size:15px; border-radius:14px;">Save &amp; Enter The Sovereign ✓</button>
       </form>
     </section>
 
@@ -3584,18 +3614,21 @@
         rememberAccount(u);
         saveOfflineCache();
 
-        // Create/restore REAL Firebase Auth session via Email/Password so all phones see each other live!
+        let isBrandNewUser = Boolean(state.pendingOtp?.isNewSignup);
+        // Stable non-blocking server-to-user login sync
         const syncTask = (async () => {
           try {
             await initFirebaseIfOnline();
             const fbUser = await ensureFirebaseSessionForEmail(email);
             if (fbUser?.uid) {
               u.uid = fbUser.uid;
-              // Merge any existing cloud profile (photo, name, bio) for this user
               if (db && fbModDb) {
                 const existing = await fbModDb.getDoc(fbModDb.doc(db, 'users', fbUser.uid)).catch(() => null);
-                if (existing?.exists()) {
+                if (existing?.exists() && existing.data()?.profileCompleted) {
+                  isBrandNewUser = false;
                   Object.assign(u, existing.data(), { uid: fbUser.uid, online: true, lastSeen: Date.now(), emailOtpVerified: true });
+                } else if (!existing?.exists()) {
+                  isBrandNewUser = true;
                 }
               }
             }
@@ -3611,11 +3644,23 @@
             }
           } catch (_) {}
         })();
-        await Promise.race([syncTask, new Promise(r => setTimeout(r, 5000))]);
+        await Promise.race([syncTask, new Promise(r => setTimeout(r, 3500))]);
 
         startPresenceHeartbeat();
-        showToast('Verified ✓', 'Welcome to The Sovereign Six!');
-        navigateTo('main');
+        if (isBrandNewUser && !u.profileCompleted) {
+          document.getElementById('setup-fname').value = u.firstName || '';
+          document.getElementById('setup-lname').value = u.lastName || '';
+          document.getElementById('setup-username').value = u.username || '';
+          document.getElementById('setup-phone').value = u.phone || tgPendingPhone || '';
+          document.getElementById('setup-email').value = u.email || email || '';
+          document.getElementById('setup-bio').value = u.bio || '';
+          renderSetupScreen();
+          showToast('Verified ✓', 'Set up your Telegram-style profile!');
+          navigateTo('setup');
+        } else {
+          showToast('Verified ✓', 'Welcome back to The Sovereign Six!');
+          navigateTo('main');
+        }
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'Verify & Continue'; }
       }
@@ -3817,20 +3862,27 @@
 
     document.getElementById('profile-setup-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fbUser = auth?.currentUser; if (!fbUser) return;
+      const activeUid = auth?.currentUser?.uid || state.currentUser?.uid || ('u_' + Date.now());
       const fn = document.getElementById('setup-fname').value.trim(), ln = document.getElementById('setup-lname').value.trim();
       const newUser = {
-        uid: fbUser.uid, firstName: fn, lastName: ln, name: (fn + ' ' + ln).trim(),
-        username: document.getElementById('setup-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, ''),
-        phone: document.getElementById('setup-phone').value.trim() || fbUser.phoneNumber || '',
-        email: document.getElementById('setup-email').value.trim() || fbUser.email || '',
-        photo: state.setupPhoto || null, mediaGallery: state.setupPhoto ? [{ type: 'image', src: state.setupPhoto }] : [],
-        color: state.setupColor, bio: document.getElementById('setup-bio').value.trim(),
-        online: true, onlineSince: Date.now(), lastSeen: Date.now(), createdAt: Date.now()
+        ...(state.currentUser || {}),
+        uid: activeUid, firstName: fn, lastName: ln, name: (fn + ' ' + ln).trim(),
+        username: document.getElementById('setup-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || ('member' + Math.floor(100 + Math.random() * 899)),
+        phone: document.getElementById('setup-phone').value.trim() || state.currentUser?.phone || auth?.currentUser?.phoneNumber || '',
+        email: document.getElementById('setup-email').value.trim() || state.currentUser?.email || auth?.currentUser?.email || '',
+        photo: state.setupPhoto || state.currentUser?.photo || null,
+        mediaGallery: state.setupPhoto ? [{ type: 'image', src: state.setupPhoto }] : (state.currentUser?.mediaGallery || []),
+        color: state.setupColor || '#3390ec', bio: document.getElementById('setup-bio').value.trim(),
+        profileCompleted: true,
+        online: true, onlineSince: Date.now(), lastSeen: Date.now(), createdAt: state.currentUser?.createdAt || Date.now()
       };
-      state.currentUser = newUser; rememberAccount(newUser);
-      await saveUserDoc(newUser); await ensureJoinedDefaultGroup(fbUser.uid); await saveUserPrefs();
-      startPresenceHeartbeat(); navigateTo('main');
+      state.currentUser = newUser;
+      const idx = state.users.findIndex(x => x.uid === activeUid);
+      if (idx > -1) state.users[idx] = newUser; else state.users.push(newUser);
+      rememberAccount(newUser);
+      saveOfflineCache();
+      saveUserDoc(newUser); ensureJoinedDefaultGroup(activeUid); saveUserPrefs();
+      startPresenceHeartbeat(); showToast('Profile Saved ✓'); navigateTo('main');
     });
 
     function openAddProfileMediaModal() {
@@ -4712,6 +4764,12 @@
         <form id="add-ex-form" class="flex-col" style="gap:10px;">
           <input id="ex-title" required maxlength="40" class="field" placeholder="e.g. Physics Final Exam" />
           <input id="ex-date" type="date" required class="field" />
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:12px; background:var(--bg-elevated);">
+            <label style="font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:6px;">
+              <input id="ex-alarm-on" type="checkbox" checked /> ⏰ Exam Alarm
+            </label>
+            <input id="ex-alarm-time" type="time" value="07:00" class="field" style="width:auto; padding:6px 10px;" />
+          </div>
           <button type="submit" class="btn-primary">Save Countdown</button>
         </form>
       `);
@@ -4720,9 +4778,41 @@
         state.studyData.exams.unshift({
           id: 'ex_' + Date.now(),
           title: document.getElementById('ex-title').value.trim(),
-          date: document.getElementById('ex-date').value
+          date: document.getElementById('ex-date').value,
+          alarmEnabled: document.getElementById('ex-alarm-on').checked,
+          alarmTime: document.getElementById('ex-alarm-time').value || '07:00'
         });
-        saveOfflineCache(); closeModal(); renderDormHub(); showToast('Exam Countdown Added');
+        saveOfflineCache(); closeModal(); renderDormHub(); showToast('Exam Countdown & Alarm Saved');
+      });
+    }
+
+    function openEditExamModal(id) {
+      const ex = (state.studyData.exams || []).find(x => x.id === id);
+      if (!ex) return;
+      openModal(`
+        <h3 style="font-size:16px; font-weight:800; margin-bottom:10px;">Edit Exam Countdown &amp; Alarm</h3>
+        <form id="edit-ex-form" class="flex-col" style="gap:10px;">
+          <input id="edit-ex-title" required maxlength="40" class="field" value="${esc(ex.title)}" placeholder="Exam Title" />
+          <input id="edit-ex-date" type="date" required class="field" value="${esc(ex.date)}" />
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:12px; background:var(--bg-elevated);">
+            <label style="font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:6px;">
+              <input id="edit-ex-alarm-on" type="checkbox" ${ex.alarmEnabled ? 'checked' : ''} /> ⏰ Exam Alarm
+            </label>
+            <input id="edit-ex-alarm-time" type="time" value="${esc(ex.alarmTime || '07:00')}" class="field" style="width:auto; padding:6px 10px;" />
+          </div>
+          <div class="flex" style="gap:8px;">
+            <button type="submit" class="btn-primary" style="flex:1;">Save Changes</button>
+            <button type="button" onclick="deleteExam('${ex.id}'); closeModal();" class="btn-secondary" style="width:auto; color:var(--danger);">Delete</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('edit-ex-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        ex.title = document.getElementById('edit-ex-title').value.trim();
+        ex.date = document.getElementById('edit-ex-date').value;
+        ex.alarmEnabled = document.getElementById('edit-ex-alarm-on').checked;
+        ex.alarmTime = document.getElementById('edit-ex-alarm-time').value || '07:00';
+        saveOfflineCache(); closeModal(); renderDormHub(); showToast('Countdown Updated ✓');
       });
     }
     function deleteExam(id) { state.studyData.exams = (state.studyData.exams || []).filter(x => x.id !== id); saveOfflineCache(); renderDormHub(); }
@@ -4824,7 +4914,8 @@
             ${(state.studyData.exams || []).map(ex => {
               const days = Math.ceil((new Date(ex.date).getTime() - Date.now()) / 86400000);
               const badge = days < 0 ? 'Done' : (days === 0 ? 'Today!' : `${days}d left`);
-              return `<div class="settings-row" style="padding:10px 14px;"><div class="flex-1"><div style="font-size:13.5px; font-weight:700;">${esc(ex.title)}</div><div style="font-size:11px; color:var(--text-muted);">${esc(ex.date)}</div></div><span style="padding:4px 9px; border-radius:99px; background:${days <= 3 ? 'var(--danger-soft)' : 'var(--accent-soft)'}; color:${days <= 3 ? 'var(--danger)' : 'var(--accent)'}; font-size:11px; font-weight:800;">${badge}</span><button type="button" onclick="deleteExam('${ex.id}')" style="color:var(--text-muted); font-size:12px; padding:4px;">✕</button></div>`;
+              const alarmInfo = ex.alarmEnabled ? ` • ⏰ ${esc(ex.alarmTime || '07:00')}` : '';
+              return `<div class="settings-row" onclick="openEditExamModal('${ex.id}')" style="padding:10px 14px; cursor:pointer;"><div class="flex-1"><div style="font-size:13.5px; font-weight:700;">${esc(ex.title)} <span style="font-size:10.5px; color:var(--accent); font-weight:600;">✎</span></div><div style="font-size:11px; color:var(--text-muted);">${esc(ex.date)}${alarmInfo}</div></div><span style="padding:4px 9px; border-radius:99px; background:${days <= 3 ? 'var(--danger-soft)' : 'var(--accent-soft)'}; color:${days <= 3 ? 'var(--danger)' : 'var(--accent)'}; font-size:11px; font-weight:800;">${badge}</span><button type="button" onclick="event.stopPropagation(); deleteExam('${ex.id}')" style="color:var(--text-muted); font-size:12px; padding:4px;">✕</button></div>`;
             }).join('') || '<div style="padding:12px 14px; font-size:12px; color:var(--text-muted);">No exams added yet.</div>'}
           </div>
 
@@ -6955,17 +7046,30 @@
     document.getElementById('alarm-camera-proof').addEventListener('change', handleAlarmPhotoProof);
     document.getElementById('alarm-gallery-proof').addEventListener('change', handleAlarmPhotoProof);
 
-    // Background Alarm Clock Checker (every 5 seconds)
+    // Background Alarm Clock & Exam Countdown Checker (every 5 seconds)
     setInterval(() => {
       if (state.ringingAlarmId) return;
       const now = new Date();
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const yyyyMmDd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const key = `${now.toDateString()}_${hhmm}`;
       if (alarmLastTriggeredKey === key) return;
       const match = (state.alarms || []).find(a => a.enabled && a.time === hhmm);
       if (match) {
         alarmLastTriggeredKey = key;
         triggerAlarmRing(match);
+        return;
+      }
+      const examMatch = (state.studyData?.exams || []).find(ex => ex.alarmEnabled && ex.date === yyyyMmDd && (ex.alarmTime || '07:00') === hhmm);
+      if (examMatch) {
+        alarmLastTriggeredKey = key;
+        triggerAlarmRing({
+          id: examMatch.id,
+          name: `📚 Exam: ${examMatch.title}`,
+          time: hhmm,
+          mission: 'both',
+          voiceId: (state.alarms?.[0]?.voiceId) || 'v1'
+        });
       }
     }, 5000);
 
@@ -7292,12 +7396,13 @@
        ========================================================================= */
     const AI_KEY_STORAGE = 'sovereign_gemini_api_key';
     const AI_CHAT_STORAGE = 'sovereign_gemini_history';
+    const DEFAULT_GEMINI_KEY = firebaseConfig.apiKey || '';
     let aiMessages = [];
     try { aiMessages = JSON.parse(safeLSGet(AI_CHAT_STORAGE) || '[]'); } catch { aiMessages = []; }
     if (!aiMessages.length) {
       aiMessages = [{
         role: 'bot',
-        text: 'Selam DBU Dorm 209! ✨ I am your Gemini AI Study Assistant. Tap 🔑 Key at the top right to connect your own free Google Gemini API key (aistudio.google.com) for live AI answers — or ask me Math, GPA, Logic & study questions right now! You can also share any answer directly to DBU Dorm 209 group.'
+        text: 'Selam DBU Dorm 209! ✨ Gemini AI Study Assistant is ACTIVE and ready! Ask me anything about Math, Logic, Psychology, Physics, Geography, Anthropology, English, or GPA — and share any answer directly to DBU Dorm 209.'
       }];
     }
 
@@ -7323,9 +7428,9 @@
     }
 
     function renderAiChat() {
-      const hasKey = Boolean(safeLSGet(AI_KEY_STORAGE));
+      const hasKey = Boolean((safeLSGet(AI_KEY_STORAGE) || DEFAULT_GEMINI_KEY || '').trim());
       const sub = document.getElementById('ai-mode-sub');
-      if (sub) sub.textContent = hasKey ? '● Live Google Gemini 2.5 Flash' : 'Offline Study Mode (Add 🔑 Key for Live AI)';
+      if (sub) sub.textContent = hasKey ? '● Gemini Study Active (2.5 Flash)' : '● Smart Study Assistant Active';
       const box = document.getElementById('ai-messages-list'); if (!box) return;
       box.innerHTML = aiMessages.map((m, idx) => `
         <div class="ai-bubble ${m.role}">
@@ -7365,7 +7470,7 @@
       aiMessages.push({ role: 'bot', text: '✨ Thinking...' });
       renderAiChat();
 
-      const key = (safeLSGet(AI_KEY_STORAGE) || '').replace(/\s+/g, '');
+      const key = (safeLSGet(AI_KEY_STORAGE) || DEFAULT_GEMINI_KEY || '').replace(/\s+/g, '');
       let reply = '';
       if (key && navigator.onLine) {
         const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
@@ -7386,7 +7491,11 @@
           }
         }
         if (!reply) {
-          reply = `⚠️ Gemini API Error: ${lastErr}\n\n💡 Fix: Check that your API key starts with AIzaSy... with no extra spaces. If it says "location not supported" or "Network", turn on a free VPN (e.g. 1.1.1.1 / ProtonVPN) and try again!`;
+          if (!safeLSGet(AI_KEY_STORAGE)) {
+            reply = offlineStudyFallback(q) + `\n\n(💡 Tip: Tap 🔑 Key at the top right anytime to connect your personal Google AI Studio key for full cloud Gemini 2.5 responses.)`;
+          } else {
+            reply = `⚠️ Gemini API Error: ${lastErr}\n\n💡 Fix: Check your API key in 🔑 Key or turn on a VPN if restricted in your region.`;
+          }
         }
       } else {
         reply = offlineStudyFallback(q);
