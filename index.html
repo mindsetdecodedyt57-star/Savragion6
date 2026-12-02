@@ -9,6 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='sg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='55%25' stop-color='%233390ec'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23sg)'/%3E%3Cpath d='M256 66L418 159V353L256 446L94 353V159L256 66Z' fill='none' stroke='%23ffffff' stroke-width='26' stroke-linejoin='round'/%3E%3Cpath d='M256 138L354 195V317L256 374L158 317V195L256 138Z' fill='%23ffffff' fill-opacity='0.18' stroke='%23bae6fd' stroke-width='18' stroke-linejoin='round'/%3E%3Cpath d='M256 196L304 256L256 316L208 256L256 196Z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='sg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='55%25' stop-color='%233390ec'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23sg)'/%3E%3Cpath d='M256 66L418 159V353L256 446L94 353V159L256 66Z' fill='none' stroke='%23ffffff' stroke-width='26' stroke-linejoin='round'/%3E%3Cpath d='M256 138L354 195V317L256 374L158 317V195L256 138Z' fill='%23ffffff' fill-opacity='0.18' stroke='%23bae6fd' stroke-width='18' stroke-linejoin='round'/%3E%3Cpath d='M256 196L304 256L256 316L208 256L256 196Z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#0f1722" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22The%20Sovereign%20Six%22%2C%22short_name%22%3A%22Sovereign%206%22%2C%22start_url%22%3A%22.%2Findex.html%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f1722%22%2C%22theme_color%22%3A%22%233390ec%22%7D" />
 
   <style>
     /* =========================================================================
@@ -955,6 +956,98 @@
       background: linear-gradient(135deg, rgba(14,165,233,0.18), rgba(16,185,129,0.14));
       border: 1px solid rgba(51,144,236,0.32); text-align: center;
     }
+
+    /* Unified Header, Bottom Nav, Story Tray, Folder Tabs & Offline Fallbacks */
+    .app-header {
+      min-height: 64px; padding: max(20px, calc(env(safe-area-inset-top) + 10px)) 12px 10px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-header); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 20; gap: 8px;
+    }
+    .ptr-wrap {
+      overflow: hidden; height: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--bg-header); transition: height 220ms var(--ease); flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+    }
+    .story-tray {
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px; overflow-x: auto; flex-shrink: 0;
+    }
+    .story-item {
+      display: flex; flex-direction: column; align-items: center; gap: 5px; width: 66px; flex-shrink: 0;
+    }
+    .story-ring {
+      position: relative; width: 60px; height: 60px; border-radius: 50%; padding: 2.5px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981); display: flex; align-items: center; justify-content: center;
+    }
+    .story-add-badge {
+      position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 900; border: 2px solid var(--bg-canvas);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .folder-tabs {
+      display: flex; align-items: center; gap: 6px; padding: 4px 12px 8px; overflow-x: auto; flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .folder-tab {
+      padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--text-muted);
+      background: var(--bg-card); border: 1px solid var(--border); white-space: nowrap; flex-shrink: 0;
+      transition: background 160ms, color 160ms, border-color 160ms;
+    }
+    .folder-tab.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .bottom-nav {
+      pointer-events: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: var(--bg-pill); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong); border-radius: 30px; padding: 5px 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .nav-pill {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 6px 4px; border-radius: 24px; color: var(--text-muted); font-size: 10.5px; font-weight: 700;
+      position: relative; transition: background 180ms, color 180ms, transform 180ms var(--spring);
+    }
+    .nav-pill.active { background: var(--accent-soft); color: var(--accent); }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .col-span-2 { grid-column: span 2 / span 2; }
+    .col-span-3 { grid-column: span 3 / span 3; }
+    .block { display: block; }
+    .flex-shrink-0 { flex-shrink: 0; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-baseline { align-items: baseline; }
+    .items-end { align-items: flex-end; }
+    .justify-around { justify-content: space-around; }
+    .z-10 { z-index: 10; } .z-20 { z-index: 20; }
+    .gap-0\.5 { gap: 2px; } .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-2\.5 { gap: 10px; } .gap-3 { gap: 12px; } .gap-3\.5 { gap: 14px; } .gap-4 { gap: 16px; }
+    .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-6 { padding: 24px; } .p-8 { padding: 32px; }
+    .px-1 { padding-left: 4px; padding-right: 4px; } .px-1\.5 { padding-left: 6px; padding-right: 6px; } .px-2 { padding-left: 8px; padding-right: 8px; } .px-2\.5 { padding-left: 10px; padding-right: 10px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; } .px-5 { padding-left: 20px; padding-right: 20px; } .px-6 { padding-left: 24px; padding-right: 24px; } .px-8 { padding-left: 32px; padding-right: 32px; }
+    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\.5 { padding-top: 10px; padding-bottom: 10px; } .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-4 { padding-top: 16px; padding-bottom: 16px; } .py-6 { padding-top: 24px; padding-bottom: 24px; }
+    .pt-1 { padding-top: 4px; } .pt-1\.5 { padding-top: 6px; } .pt-2 { padding-top: 8px; } .pt-3 { padding-top: 12px; } .pt-4 { padding-top: 16px; } .pt-5 { padding-top: 20px; } .pt-6 { padding-top: 24px; }
+    .pb-2 { padding-bottom: 8px; } .pb-3 { padding-bottom: 12px; } .pb-4 { padding-bottom: 16px; } .pb-6 { padding-bottom: 24px; } .pb-8 { padding-bottom: 32px; } .pb-10 { padding-bottom: 40px; } .pl-2 { padding-left: 8px; }
+    .m-0 { margin: 0; } .mx-2 { margin-left: 8px; margin-right: 8px; } .mx-3 { margin-left: 12px; margin-right: 12px; } .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 2px; } .mt-1 { margin-top: 4px; } .mt-1\.5 { margin-top: 6px; } .mt-2 { margin-top: 8px; } .mt-2\.5 { margin-top: 10px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-5 { margin-top: 20px; } .mt-6 { margin-top: 24px; } .mt-14 { margin-top: 56px; }
+    .mb-0\.5 { margin-bottom: 2px; } .mb-1 { margin-bottom: 4px; } .mb-1\.5 { margin-bottom: 6px; } .mb-2 { margin-bottom: 8px; } .mb-2\.5 { margin-bottom: 10px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; }
+    .my-2 { margin-top: 8px; margin-bottom: 8px; } .my-3 { margin-top: 12px; margin-bottom: 12px; } .my-4 { margin-top: 16px; margin-bottom: 16px; }
+    .h-1 { height: 4px; } .h-9 { height: 36px; } .h-11 { height: 44px; } .h-28 { height: 112px; } .h-full { height: 100%; } .h-px { height: 1px; }
+    .w-9 { width: 36px; } .w-10 { width: 40px; }
+    .max-w-full { max-width: 100%; } .max-w-\[280px\] { max-width: 280px; } .max-w-\[300px\] { max-width: 300px; } .max-w-\[440px\] { max-width: 440px; }
+    .max-h-48 { max-height: 192px; } .max-h-full { max-height: 100%; } .max-h-\[72vh\] { max-height: 72vh; } .max-h-\[75vh\] { max-height: 75vh; }
+    .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-extrabold { font-weight: 800; }
+    .leading-none { line-height: 1; } .leading-tight { line-height: 1.25; } .leading-snug { line-height: 1.375; } .leading-relaxed { line-height: 1.625; }
+    .break-all { word-break: break-all; } .text-center { text-align: center; } .text-left { text-align: left; }
+    .rounded-lg { border-radius: 8px; } .rounded-xl { border-radius: 12px; } .rounded-2xl { border-radius: 16px; } .rounded-3xl { border-radius: 24px; } .rounded-full { border-radius: 9999px; }
+    .border-l-2 { border-left: 2px solid var(--border-strong); }
+    .bg-black { background-color: #000000; } .opacity-80 { opacity: 0.8; } .opacity-90 { opacity: 0.9; }
+    .relative { position: relative; } .absolute { position: absolute; } .inset-0 { inset: 0; }
+    .min-w-0 { min-width: 0; } .aspect-square { aspect-ratio: 1 / 1; } .object-cover { object-fit: cover; } .object-contain { object-fit: contain; }
+    .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; } .overflow-x-auto { overflow-x: auto; }
+    .cursor-pointer { cursor: pointer; } .select-all { user-select: all; } .text-white { color: #ffffff; }
+    .text-\[9\.5px\] { font-size: 9.5px; } .text-\[10px\] { font-size: 10px; } .text-\[10\.5px\] { font-size: 10.5px; } .text-\[11px\] { font-size: 11px; } .text-\[11\.5px\] { font-size: 11.5px; }
+    .text-\[12px\] { font-size: 12px; } .text-\[12\.5px\] { font-size: 12.5px; } .text-\[13px\] { font-size: 13px; } .text-\[13\.5px\] { font-size: 13.5px; } .text-\[14px\] { font-size: 14px; }
+    .text-\[14\.5px\] { font-size: 14.5px; } .text-\[15px\] { font-size: 15px; } .text-\[15\.5px\] { font-size: 15.5px; } .text-\[16px\] { font-size: 16px; } .text-\[16\.5px\] { font-size: 16.5px; }
+    .text-\[17px\] { font-size: 17px; } .text-\[18px\] { font-size: 18px; } .text-\[19px\] { font-size: 19px; } .text-\[20px\] { font-size: 20px; } .text-\[21px\] { font-size: 21px; }
+    .text-\[22px\] { font-size: 22px; } .text-\[28px\] { font-size: 28px; } .text-\[30px\] { font-size: 30px; } .text-\[32px\] { font-size: 32px; } .text-\[36px\] { font-size: 36px; }
+    .text-\[46px\] { font-size: 46px; } .text-\[64px\] { font-size: 64px; }
   </style>
 </head>
 <body data-theme="ocean">
@@ -1139,46 +1232,46 @@
 
     <!-- ==================== TELEGRAM PROFILE SETUP SCREEN ==================== -->
     <section id="screen-setup" class="screen">
-      <div class="flex items-center justify-between px-4 pt-4 pb-2">
+      <div class="flex items-center justify-between px-4 pt-5 pb-3" style="padding:max(18px,calc(env(safe-area-inset-top) + 12px)) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg-header);">
         <div class="font-extrabold text-[17px]">Profile Info</div>
-        <span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent);">Telegram Setup</span>
+        <span class="text-[11.5px] font-bold px-2.5 py-1 rounded-full" style="background:var(--accent-soft);color:var(--accent);padding:5px 12px;border-radius:999px;">Telegram Setup</span>
       </div>
-      <div class="scroll-y px-5 pb-8">
-        <div class="flex flex-col items-center my-3">
-          <div class="relative">
+      <div class="scroll-y px-5 pb-8" style="padding:18px 20px 36px;">
+        <div class="flex flex-col items-center my-3" style="display:flex;flex-direction:column;align-items:center;margin:8px 0 18px;">
+          <div class="relative" style="position:relative;display:inline-block;width:94px;height:94px;">
             <div id="setup-avatar-preview" class="avatar" style="width:94px;height:94px;font-size:32px;box-shadow:0 10px 28px rgba(0,0,0,0.38);">S</div>
-            <label for="setup-photo-inp" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--bg-canvas);font-size:15px;">📷</label>
+            <label for="setup-photo-inp" style="position:absolute;bottom:-2px;right:-2px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2.5px solid var(--bg-canvas);font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,0.35);">📷</label>
             <input id="setup-photo-inp" type="file" accept="image/*" class="hidden" />
           </div>
-          <div class="text-[11.5px] mt-2" style="color:var(--text-muted);">Upload profile photo or pick avatar color</div>
-          <div id="setup-color-swatches" class="flex items-center gap-2 mt-2.5"></div>
+          <div class="text-[11.5px] mt-2" style="color:var(--text-muted);margin-top:12px;">Upload profile photo or pick avatar color</div>
+          <div id="setup-color-swatches" class="flex items-center justify-center flex-wrap gap-2.5 mt-2.5" style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:10px;"></div>
         </div>
 
-        <div class="flex flex-col gap-3 mt-3">
-          <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex flex-col gap-3 mt-3" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="grid grid-cols-2 gap-2.5" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div>
-              <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);">First Name *</label>
+              <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);display:block;margin-bottom:5px;">First Name *</label>
               <input id="setup-first" type="text" class="field" placeholder="First name" required />
             </div>
             <div>
-              <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);">Last Name (Optional)</label>
+              <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);display:block;margin-bottom:5px;">Last Name (Optional)</label>
               <input id="setup-last" type="text" class="field" placeholder="Last name" />
             </div>
           </div>
           <div>
-            <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);">Username *</label>
+            <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);display:block;margin-bottom:5px;">Username *</label>
             <input id="setup-username" type="text" class="field" placeholder="@username" />
           </div>
           <div>
-            <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);">Bio / Dorm Role</label>
+            <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);display:block;margin-bottom:5px;">Bio / Dorm Role</label>
             <input id="setup-bio" type="text" class="field" placeholder="e.g. DBU Software Eng · Dorm 209" />
           </div>
           <div>
-            <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);">Phone (Optional)</label>
+            <label class="text-[11.5px] font-bold mb-1 block" style="color:var(--text-muted);display:block;margin-bottom:5px;">Phone (Optional)</label>
             <input id="setup-phone" type="tel" class="field" placeholder="+251 9..." />
           </div>
           <div id="setup-err" class="text-[12px] font-bold hidden" style="color:#f87171;"></div>
-          <button id="btn-setup-finish" class="btn-primary mt-2" style="padding:14px;">Enter Sovereign Six →</button>
+          <button id="btn-setup-finish" class="btn-primary mt-2" style="padding:14px;margin-top:6px;">Enter Sovereign Six →</button>
         </div>
       </div>
     </section>
@@ -1578,40 +1671,46 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-    import {
-      getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-      signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-      setPersistence, browserLocalPersistence
-    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-    import {
-      getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection,
-      onSnapshot, addDoc, query, orderBy, limit, arrayUnion, serverTimestamp, enableIndexedDbPersistence
-    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+  <!-- Embedded Self-Contained App & Firebase JSON Configuration (Single-File GitHub Ready) -->
+  <script id="sovereign-config-json" type="application/json">
+  {
+    "appName": "The Sovereign Six",
+    "maxUsers": 6,
+    "maxFileBytes": 2147483648,
+    "firebase": {
+      "apiKey": "AIzaSyBGru4VoTOPOSwZmJcML-6qH0hXoIIjq8I",
+      "authDomain": "the-sovragion-209-4bc71.firebaseapp.com",
+      "projectId": "the-sovragion-209-4bc71",
+      "storageBucket": "the-sovragion-209-4bc71.firebasestorage.app",
+      "messagingSenderId": "593876755171",
+      "appId": "1:593876755171:web:d40ff4e571e801bb6d1bd6",
+      "measurementId": "G-Z8XQ5SP8V6"
+    },
+    "emailjs": {
+      "serviceId": "service_84mqdyn",
+      "templateId": "template_nkptw8k",
+      "publicKey": "KrvU_69RxCYow791I"
+    }
+  }
+  </script>
 
+  <script>
+    let initializeApp, getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+      setPersistence, browserLocalPersistence,
+      getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection,
+      onSnapshot, addDoc, query, orderBy, limit, arrayUnion, serverTimestamp, enableIndexedDbPersistence;
+
+    const EMBEDDED_CONFIG = JSON.parse(document.getElementById('sovereign-config-json')?.textContent || '{}');
     const STORAGE_KEY = 'sovereign_six_v2_state';
     const DEFAULT_GROUP_ID = 'dorm-209';
     const DEFAULT_GROUP_CODE = 'DBU-209';
-    const MAX_USERS = 6;
-    const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // Strict 2 GB max upload & receive cap
+    const MAX_USERS = EMBEDDED_CONFIG.maxUsers || 6;
+    const MAX_FILE_BYTES = EMBEDDED_CONFIG.maxFileBytes || (2 * 1024 * 1024 * 1024); // Strict 2 GB max upload & receive cap
     const MAX_FIRESTORE_INLINE_BYTES = 750 * 1024; // 750 KB safe DataURL sync limit inside Firestore docs
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBGru4VoTOPOSwZmJcML-6qH0hXoIIjq8I",
-      authDomain: "the-sovragion-209-4bc71.firebaseapp.com",
-      projectId: "the-sovragion-209-4bc71",
-      storageBucket: "the-sovragion-209-4bc71.firebasestorage.app",
-      messagingSenderId: "593876755171",
-      appId: "1:593876755171:web:d40ff4e571e801bb6d1bd6",
-      measurementId: "G-Z8XQ5SP8V6"
-    };
-
-    const DEFAULT_EMAILJS_CONFIG = {
-      serviceId: 'service_84mqdyn',
-      templateId: 'template_nkptw8k',
-      publicKey: 'KrvU_69RxCYow791I'
-    };
+    const firebaseConfig = EMBEDDED_CONFIG.firebase;
+    const DEFAULT_EMAILJS_CONFIG = EMBEDDED_CONFIG.emailjs;
 
     const COLORS = ['#0284c7', '#10b981', '#0ea5e9', '#f59e0b', '#ec4899', '#ef4444', '#14b8a6', '#2563eb'];
 
@@ -2127,6 +2226,21 @@
     // ==================== FIREBASE INITIALIZATION & STABLE SYNC ====================
     async function initFirebaseIfOnline() {
       try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')
+        ]);
+        ({ initializeApp } = appMod);
+        ({
+          getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+          signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+          setPersistence, browserLocalPersistence
+        } = authMod);
+        ({
+          getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection,
+          onSnapshot, addDoc, query, orderBy, limit, arrayUnion, serverTimestamp, enableIndexedDbPersistence
+        } = fsMod);
         fbApp = initializeApp(firebaseConfig);
         fbAuth = getAuth(fbApp);
         fbDb = getFirestore(fbApp);
@@ -2264,17 +2378,25 @@
 
     async function sendOtpViaEmailJs(email, code) {
       const cfg = state.prefs.emailjs || DEFAULT_EMAILJS_CONFIG;
-      if (!window.emailjs || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) return false;
+      if (!cfg.serviceId || !cfg.templateId || !cfg.publicKey) return false;
       try {
-        window.emailjs.init({ publicKey: cfg.publicKey });
-        await window.emailjs.send(cfg.serviceId, cfg.templateId, {
-          to_email: email,
-          user_email: email,
-          passcode: code,
-          otp_code: code,
-          app_name: 'The Sovereign Six'
+        const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_id: cfg.serviceId,
+            template_id: cfg.templateId,
+            user_id: cfg.publicKey,
+            template_params: {
+              to_email: email,
+              user_email: email,
+              passcode: code,
+              otp_code: code,
+              app_name: 'The Sovereign Six'
+            }
+          })
         });
-        return true;
+        return res.ok;
       } catch (e) {
         console.warn('EmailJS send warning:', e);
         return false;
@@ -2933,6 +3055,11 @@
         </div>
 
         <div class="settings-card">
+          <button onclick="exportSingleIndexHtml()" class="settings-row">
+            <div class="s-icon" style="background:#0ea5e9;">📦</div>
+            <div class="flex-1"><div class="font-bold text-[14px]">Export Single index.html (GitHub Ready)</div><div class="text-[11.5px]" style="color:var(--text-muted);">All HTML, CSS, JS &amp; JSON in one single file</div></div>
+            <span class="text-[12px] font-bold" style="color:var(--accent);">Download</span>
+          </button>
           <button onclick="toggleAppLanguage()" class="settings-row">
             <div class="s-icon" style="background:#0284c7;">🌐</div>
             <div class="flex-1"><div class="font-bold text-[14px]">Language (English / አማርኛ)</div><div class="text-[11.5px]" style="color:var(--text-muted);">Current: ${state.lang === 'am' ? 'አማርኛ' : 'English'}</div></div>
@@ -3235,6 +3362,28 @@
       a.download = `sovereign_six_backup_${Date.now()}.json`;
       a.click();
       toast('Backup exported!', 'ok');
+    }
+
+    async function exportSingleIndexHtml() {
+      let htmlDoc = '';
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch(window.location.pathname || 'index.html', { cache: 'no-store' });
+          if (res.ok) {
+            const txt = await res.text();
+            if (txt.includes('sovereign-config-json')) htmlDoc = txt;
+          }
+        }
+      } catch (_) {}
+      if (!htmlDoc) {
+        htmlDoc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      }
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'index.html';
+      a.click();
+      toast('Downloaded single index.html (ready for GitHub)!', 'ok');
     }
 
     function clearLocalMediaCache() {
@@ -4993,7 +5142,7 @@
       switchMainTab, selectFolder, openChat, openDmWith, toggleProfileExpand,
       shareOwnProfileLink, updateProfilePhotoFromAccount, setMyStatus, saveAccountScreen,
       togglePrivacyPref, openSetPasscodeModal, savePasscodePref, openSetTwoStepModal,
-      saveTwoStepPref, openEmailJsConfigModal, saveEmailJsCfg, exportBackupJson,
+      saveTwoStepPref, openEmailJsConfigModal, saveEmailJsCfg, exportBackupJson, exportSingleIndexHtml,
       clearLocalMediaCache, addCustomFolder, removeFolder, toggleDormTask,
       addDormTaskPrompt, saveDormTask, openFlashcardsModal, addStudyFlashcard,
       openComposeSheet, openCreateGroupModal, createGroupOrChannel, openJoinModal,
